@@ -197,6 +197,10 @@ main{padding-bottom:72px}
 @media(prefers-reduced-motion:reduce){.player .pic img{transition:none}}
 @media(min-width:700px){.map{height:360px}}
 .map iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.rchips{display:flex;gap:6px;overflow-x:auto;margin:0 0 10px;padding-bottom:2px}.rchips button{flex:none;min-height:38px;font-size:13.5px;font-weight:600;border-radius:99px;background:var(--card);border:1.5px solid var(--line)}.rchips button[aria-pressed=true]{background:var(--c-mover);border-color:var(--c-mover);color:#fff}
+.rcard{margin-top:12px;border-left:6px solid var(--line);cursor:pointer}.rcard.on{border-left-color:var(--c-mover);box-shadow:0 0 0 2px var(--c-mover)}.rcard .rh{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.terr{display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 10px;margin:6px 0 8px;font-size:14px}.terr dt{color:var(--mut);font-weight:600}.terr dd{margin:0}
+.gmlink{flex:1 1 40%;display:grid;place-items:center;min-height:44px;border-radius:14px;background:var(--card2);text-decoration:none;font-weight:600;color:var(--ink)}
 .mapbar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:6px}
 .mapbar button{flex:none;min-height:36px;font-size:13px;font-weight:600;background:var(--card)}
 .exedit{min-height:34px;font-size:13px;padding:0 10px;margin-top:8px;background:var(--card2);color:var(--mut)}
@@ -339,14 +343,14 @@ const gm=(o,d,m)=>({from:PL(o),to:PL(d),m,link:`https://www.google.com/maps/dir/
 const embed=r=>`https://maps.google.com/maps?saddr=${encodeURIComponent(r.from)}&daddr=${encodeURIComponent(r.to)}&dirflg=${r.m==='bicycling'?'b':'w'}&hl=es&output=embed`;
 const ROUTES={
  bici:[
-  {p:'A',t:'Arrasate → Eskoriatza',km:'6,3 km',time:'≈ 50 min ida y vuelta',d:'Vía verde del antiguo tren Vasco-Navarro, valle arriba junto al Deba. Asfalto casi todo, pocas cuestas y apartada de los coches. La de diario.',...gm('Arrasate','Eskoriatza','bicycling')},
-  {p:'B',t:'Arrasate → Bergara',km:'≈ 12 km',time:'≈ 1 h 30 ida y vuelta',d:'Misma vía verde, valle abajo. Al salir de Arrasate va un rato por el pueblo; luego túneles iluminados y algún tramo sin terminar en Bergara. Para el sábado.',...gm('Arrasate','Bergara','bicycling')},
-  {p:'C',t:'Desvío a Oñati',km:'≈ 6 km',time:'≈ 45 min ida y vuelta',d:'Ramal casi llano desde la rotonda de San Prudentzio hasta Oñati. Se combina con la de Bergara.',...gm('Arrasate','Oñati','bicycling')}],
+  {p:'A',t:'Arrasate → Eskoriatza',km:'6,3 km',time:'≈ 50 min ida y vuelta',d:'Vía verde del antiguo tren Vasco-Navarro, valle arriba junto al Deba. Asfalto casi todo, pocas cuestas y apartada de los coches. La de diario.',tg:['Asfalto, vía verde sin coches','Sube suave (≈ +100 m) hacia Eskoriatza','Fácil'],...gm('Arrasate','Eskoriatza','bicycling')},
+  {p:'B',t:'Arrasate → Bergara',km:'≈ 12 km',time:'≈ 1 h 30 ida y vuelta',d:'Misma vía verde, valle abajo. Al salir de Arrasate va un rato por el pueblo; luego túneles iluminados y algún tramo sin terminar en Bergara. Para el sábado.',tg:['Asfalto con algún tramo de pista','Baja ≈ 60 m a la ida, se sube a la vuelta','Media: larga, túneles con luz'],...gm('Arrasate','Bergara','bicycling')},
+  {p:'C',t:'Desvío a Oñati',km:'≈ 6 km',time:'≈ 45 min ida y vuelta',d:'Ramal casi llano desde la rotonda de San Prudentzio hasta Oñati. Se combina con la de Bergara.',tg:['Bidegorri asfaltado','Casi llano','Fácil'],...gm('Arrasate','Oñati','bicycling')}],
  caminar:[
-  {p:'W',t:'Arrasate → Aretxabaleta',km:'3 km',time:'≈ 40 min por sentido',d:'Paseo llano por la vía verde. Ideal después de comer en vez de la siesta larga: con ir 15 min y volver ya tienes 30 min de luz.',...gm('Arrasate','Aretxabaleta','walking')},
-  {p:'A',t:'Arrasate → Eskoriatza',km:'6,3 km',time:'≈ 1 h 20 por sentido',d:'Para un domingo tranquilo. Puedes volver en autobús desde Eskoriatza.',...gm('Arrasate','Eskoriatza','walking')}],
+  {p:'W',t:'Arrasate → Aretxabaleta',km:'3 km',time:'≈ 40 min por sentido',d:'Paseo llano por la vía verde. Ideal después de comer en vez de la siesta larga: con ir 15 min y volver ya tienes 30 min de luz.',tg:['Asfalto, vía verde','Llano','Muy fácil'],...gm('Arrasate','Aretxabaleta','walking')},
+  {p:'A',t:'Arrasate → Eskoriatza',km:'6,3 km',time:'≈ 1 h 20 por sentido',d:'Para un domingo tranquilo. Puedes volver en autobús desde Eskoriatza.',tg:['Asfalto, vía verde','Sube suave (≈ +100 m)','Fácil pero larga'],...gm('Arrasate','Eskoriatza','walking')}],
  correr:[
-  {p:'W',t:'Vía verde hacia Aretxabaleta',km:'≈ 4 km',time:'27 min de sesión',d:'Sesión de correr y caminar para empezar sin agobio: 1 min suave, 2 min andando, 6 veces. A primera hora o al anochecer apenas hay gente.',...gm('Arrasate','Aretxabaleta','walking'),run:1}]
+  {p:'W',t:'Vía verde hacia Aretxabaleta',km:'≈ 4 km',time:'27 min de sesión',d:'Sesión de correr y caminar para empezar sin agobio: 1 min suave, 2 min andando, 6 veces. A primera hora o al anochecer apenas hay gente.',tg:['Asfalto, vía verde','Llano','Fácil, ideal para empezar'],...gm('Arrasate','Aretxabaleta','walking'),run:1}]
 };
 
 const DEF={v:3,cfg:null,exams:[],todos:[],shop:[],events:[],days:{},carnet:{},chat:[],moves:{},extra:{}};
@@ -602,9 +606,12 @@ function renderMove(){
     <div class="card">${EX.map(e=>`<div class="exl"><img src="${exImg(e.img)}" alt="${esc(e.n)}" loading="lazy"><div><b>${esc(e.n)}</b><div class="note">${esc(e.tip)}</div></div><div class="r">${e.sets} × ${esc(e.reps)}</div></div>`).join('')}<div class="credit">Ilustraciones: Everkinetic (everkinetic.com), licencia CC BY-SA 4.0.</div></div>`;
     return;
   }
-  const R=ROUTES[moveTab];
-  const r0=R[mapSel[moveTab]||0],svg=mapSvg||!navigator.onLine;
-  $('#move').innerHTML=`<p class="note" style="margin:-4px 0 10px">Rutas por Arrasate y el valle del Deba, por la vía verde del antiguo tren Vasco-Navarro.</p><div class="map" id="map">${svg?'':`<iframe title="Mapa de la ruta" src="${esc(embed(r0))}" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>`}</div><div class="mapbar"><span class="credit" style="margin:0">${svg?'Esquema con datos de © OpenStreetMap (ODbL). Funciona sin conexión.':'Mapa de Google. La ruta exacta puede variar: sigue la vía verde.'}</span><button data-mapmode="${svg?'google':'svg'}">${svg?'Ver en Google Maps':'Ver esquema'}</button></div>`+R.map((r,i)=>`<div class="card rcard" style="margin-top:12px;border-left:6px solid ${i===0?'var(--c-mover)':'var(--line)'}"><h4>${esc(r.t)}</h4><div class="facts"><span><b>${esc(r.km)}</b> ${r.km.includes('sentido')?'':'por sentido'}</span><span>${esc(r.time)}</span></div><div class="note" style="font-size:14px">${esc(r.d)}</div><div class="row2" style="margin-top:10px"><button data-showroute="${i}">Ver en el mapa</button>${r.run?'<button class="b-blue" data-player="correr">Empezar sesión</button>':''}<a href="${r.link}" target="_blank" rel="noopener" style="flex:1 1 40%;display:grid;place-items:center;min-height:44px;border-radius:14px;background:var(--card2);text-decoration:none;font-weight:600;color:var(--ink)">Abrir en Google Maps</a></div></div>`).join('');
+  const R=ROUTES[moveTab],sel=mapSel[moveTab]||0;
+  const r0=R[sel],svg=mapSvg||!navigator.onLine;
+  const TGL=['Terreno','Desnivel','Dificultad'];
+  $('#move').innerHTML=`<p class="note" style="margin:-4px 0 10px">Rutas por Arrasate y el valle del Deba, por la vía verde del antiguo tren Vasco-Navarro. Toca una para verla en el mapa.</p>
+  ${R.length>1?`<div class="rchips">${R.map((r,i)=>`<button data-showroute="${i}" aria-pressed="${i===sel}">${esc(r.t)}</button>`).join('')}</div>`:''}
+  <div class="map" id="map">${svg?'':`<iframe title="Mapa: ${esc(r0.t)}" src="${esc(embed(r0))}" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>`}</div><div class="mapbar"><span class="credit" style="margin:0">${svg?'Esquema con datos de © OpenStreetMap (ODbL). Funciona sin conexión.':'En el mapa: <b>'+esc(r0.t)+'</b>. Google marca un camino parecido; sigue la vía verde.'}</span><button data-mapmode="${svg?'google':'svg'}">${svg?'Ver en Google Maps':'Ver esquema'}</button></div>`+R.map((r,i)=>`<div class="card rcard ${i===sel?'on':''}" data-showroute="${i}" role="button" tabindex="0" aria-pressed="${i===sel}"><div class="rh"><h4>${esc(r.t)}</h4>${i===sel?'<span class="pill run">En el mapa</span>':''}</div><div class="facts"><span><b>${esc(r.km)}</b> ${r.km.includes('sentido')?'':'por sentido'}</span><span>${esc(r.time)}</span></div>${r.tg?`<dl class="terr">${r.tg.map((x,j)=>`<dt>${TGL[j]}</dt><dd>${esc(x)}</dd>`).join('')}</dl>`:''}<div class="note" style="font-size:14px">${esc(r.d)}</div><div class="row2" style="margin-top:10px">${r.run?'<button class="b-blue" data-player="correr">Empezar sesión</button>':''}<a href="${r.link}" target="_blank" rel="noopener" class="gmlink">Abrir en Google Maps</a></div></div>`).join('')+`<p class="credit">Desniveles y terreno aproximados.</p>`;
   if(svg)drawMap(r0.p);
 }
 let mapSvg=false;
@@ -1175,7 +1182,7 @@ document.addEventListener('click',e=>{
   const pl=t.closest('[data-player]');if(pl){openPlayer(pl.dataset.player);return}
   const ed=t.closest('[data-edit]');if(ed){editSheet(ed.dataset.edit);return}
   const mt=t.closest('[data-mt]');if(mt){moveTab=mt.dataset.mt;renderMove();return}
-  const sr=t.closest('[data-showroute]');if(sr){mapSel[moveTab]=+sr.dataset.showroute;renderMove();$('#map').scrollIntoView({behavior:'smooth',block:'center'});return}
+  const sr=t.closest('[data-showroute]');if(sr&&!t.closest('a,[data-player]')){mapSel[moveTab]=+sr.dataset.showroute;renderMove();$('#map').scrollIntoView({behavior:'smooth',block:'center'});return}
   const dy=t.closest('[data-day]');if(dy){calSel=dy.dataset.day;renderCal();return}
   const de=t.closest('[data-delev]');if(de){S.events=S.events.filter(x=>x.id!==de.dataset.delev);save();renderCal();return}
   const dt=t.closest('[data-deltodo]');if(dt){e.preventDefault();S[dt.dataset.l||'todos'].splice(+dt.dataset.deltodo,1);save();rerenderTodos();renderTiles();return}
