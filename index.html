@@ -1261,7 +1261,7 @@ function renderExplore(locBar){
   const mapSrc=sel?wmt(sel):`https://hiking.waymarkedtrails.org/#?map=12.5/${c.lat.toFixed(4)}/${c.lon.toFixed(4)}`;
   if(lmap){lmap.remove();lmap=null}
   $('#move').innerHTML=locBar+`<form class="add" id="rtF" style="margin:0 0 10px"><input id="rtIn" value="${esc(rtQ)}" placeholder="Busca por nombre o pueblo" autocomplete="off" aria-label="Buscar rutas" enterkeyhint="search"><button>Buscar</button></form>
-  <div class="rchips">${RCH.map(([k,t])=>`<button data-rtchip="${k}" aria-pressed="${k===rtChip}">${t}</button>`).join('')}</div>
+  <div class="rchips">${RCH.map(([k,t])=>`<button data-rtchip="${k}" aria-pressed="${k===rtChip&&!(rtQ.trim()&&k==='top')}">${t}</button>`).join('')}</div>
   <div class="map tall lmap" id="map"></div>
   <div class="mapbar"><span class="credit" style="margin:0" id="mapinfo">${sel?'En el mapa: <b>'+esc(sel.name)+'</b>':'Toca un punto del mapa o una ruta de la lista para ver su recorrido.'}</span>${sel?`<a class="mini" href="${esc(mapSrc)}" target="_blank" rel="noopener">Perfil y detalles</a>`:''}</div>
   ${rtBusy?'<div class="card" style="margin-top:12px"><b>Buscando rutas…</b><p class="note" style="margin:4px 0 0">Puede tardar hasta 30 segundos la primera vez. Luego quedan guardadas.</p></div>':''}
@@ -1270,7 +1270,7 @@ function renderExplore(locBar){
   ${list.map(x=>`<div class="card rcard ${sel===x?'on':''}" data-rt="${x.e.id}" role="button" tabindex="0"><div class="rh"><h4>${esc(x.name)}</h4>${x.ref?`<span class="pill">${esc(x.ref)}</span>`:''}</div>
    <div class="facts">${x.km?`<span><b>${String(x.km).replace('.',',')} km</b></span><span>≈ ${durTxt(x.km,x.ty)} ${x.ty==='pie'?'andando':'en bici'}</span>`:'<span>Distancia: mírala en el mapa</span>'}</div>
    <dl class="terr"><dt>Tipo</dt><dd>${x.ty==='pie'?'Senderismo':x.ty==='mtb'?'Bici de montaña':'Bici'}${x.gr?' · ruta larga por etapas':''}</dd>${x.from&&x.to?`<dt>Recorrido</dt><dd>${esc(x.from)} → ${esc(x.to)}</dd>`:''}<dt>Dónde</dt><dd>a ${x.dist<1?'menos de 1':Math.round(x.dist)} km de ${myLoc()?'ti':'Arrasate'}</dd></dl>
-   <div class="row2"><a class="gmlink" href="https://www.google.com/maps/dir/?api=1&destination=${x.e.c[0]},${x.e.c[1]}&travelmode=${x.ty==='pie'?'walking':'bicycling'}" target="_blank" rel="noopener">Cómo llegar</a><a class="gmlink" href="https://es.wikiloc.com/wikiloc/map.do?sw=${(x.e.c[0]-.03).toFixed(3)}%2C${(x.e.c[1]-.04).toFixed(3)}&ne=${(x.e.c[0]+.03).toFixed(3)}%2C${(x.e.c[1]+.04).toFixed(3)}&page=1" target="_blank" rel="noopener">Wikiloc</a></div></div>`).join('')}
+   <div class="row2"><a class="gmlink" data-go="1" href="https://www.google.com/maps/dir/?api=1&destination=${x.e.c[0]},${x.e.c[1]}&travelmode=${x.ty==='pie'?'walking':'bicycling'}" target="_blank" rel="noopener">Cómo llegar</a><a class="gmlink" href="https://es.wikiloc.com/wikiloc/map.do?sw=${(x.e.c[0]-.03).toFixed(3)}%2C${(x.e.c[1]-.04).toFixed(3)}&ne=${(x.e.c[0]+.03).toFixed(3)}%2C${(x.e.c[1]+.04).toFixed(3)}&page=1" target="_blank" rel="noopener">Wikiloc</a></div></div>`).join('')}
   ${RT&&!list.length&&!rtBusy?'<p class="note">No hay rutas con ese filtro. Prueba otro.</p>':''}
   <p class="credit">Rutas y distancias oficiales de los senderos, de © OpenStreetMap (ODbL). «Perfil y detalles» abre Waymarked Trails con el desnivel. «Cómo llegar» te lleva a la zona de la ruta.</p>`;
   if(RT)drawExplore(list,sel);
@@ -1280,12 +1280,22 @@ function renderExplore(locBar){
 /* mapa propio de Explorar (Leaflet + OpenStreetMap) */
 let LF=null,lmap=null;const GEO={};
 function loadLeaflet(){if(window.L)return Promise.resolve();if(LF)return LF;LF=new Promise((ok,ko)=>{const c=document.createElement('link');c.rel='stylesheet';c.href='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css';document.head.appendChild(c);const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js';s.onload=ok;s.onerror=()=>{LF=null;ko()};document.head.appendChild(s)});return LF}
-async function routeGeo(id){
-  if(GEO[id])return GEO[id];
+const m2ll=c=>[(2*Math.atan(Math.exp(c[1]/6378137))-Math.PI/2)*180/Math.PI,c[0]/6378137*180/Math.PI];
+async function routeGeo(x){
+  const id=x.e.id;if(GEO[id])return GEO[id];
+  /* 1) Waymarked Trails: tramos ordenados y longitud real, rápido */
+  try{
+    const sub=x.ty==='pie'?'hiking':x.ty==='mtb'?'mtb':'cycling';
+    const j=await fetch(`https://${sub}.waymarkedtrails.org/api/v1/details/relation/${id}`).then(r=>{if(!r.ok)throw 0;return r.json()});
+    const lines=[];const walk=o=>{if(!o||typeof o!=='object')return;if(o.geometry&&o.geometry.type==='LineString')lines.push(o.geometry.coordinates.map(m2ll));for(const k in o)if(k!=='geometry'&&typeof o[k]==='object')walk(o[k])};
+    walk(j.route&&j.route.main);const main=lines.length;walk(j.route&&j.route.appendices);
+    if(lines.length){return GEO[id]={lines,main,km:(j.route.length||0)/1000||null,start:lines[0][0]}}
+  }catch(e){}
+  /* 2) Overpass como plan B */
   const q=`[out:json][timeout:25];relation(${id});way(r);out geom;`;const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),30000);
   try{const j=await Promise.any(OVP.map(u=>fetch(u+'?data='+encodeURIComponent(q),{signal:ctl.signal}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{if(!j||!j.elements||!j.elements.length)throw 0;return j})));
     const lines=j.elements.filter(e=>e.geometry).map(e=>e.geometry.map(p=>[p.lat,p.lon]));let km=0;for(const l of lines)for(let i=1;i<l.length;i++)km+=kmTo({lat:l[i-1][0],lon:l[i-1][1]},{lat:l[i][0],lon:l[i][1]});
-    return GEO[id]={lines,km};
+    return GEO[id]={lines,main:lines.length,km,start:null};
   }catch(e){return null}finally{clearTimeout(tm);ctl.abort()}
 }
 async function drawExplore(list,sel){
@@ -1302,15 +1312,17 @@ async function drawExplore(list,sel){
     return;
   }
   const info=$('#mapinfo');if(info)info.textContent='Cargando el recorrido…';
-  const geo=await routeGeo(sel.e.id);
+  const geo=await routeGeo(sel);
   if(!lmap||!$('#map'))return;
-  if(!geo){if(info)info.textContent='No he podido cargar el recorrido ahora. Ábrelo en grande.';L.marker(sel.e.c).addTo(lmap);lmap.setView(sel.e.c,13);return}
+  if(!geo){if(info)info.innerHTML='No he podido cargar el recorrido ahora. <a href="#" data-rtretry="1">Reintentar</a> o toca «Perfil y detalles».';return}
   const col=sel.ty==='pie'?'#12b76a':'#9b5cff';const all=[];
-  for(const l of geo.lines){L.polyline(l,{color:'#fff',weight:8,opacity:.9}).addTo(lmap);all.push(...l)}
-  for(const l of geo.lines)L.polyline(l,{color:col,weight:5}).addTo(lmap);
+  geo.lines.forEach((l,i)=>{L.polyline(l,{color:'#fff',weight:8,opacity:.9}).addTo(lmap);all.push(...l)});
+  geo.lines.forEach((l,i)=>L.polyline(l,i<geo.main?{color:col,weight:5}:{color:col,weight:3,dashArray:'6 6',opacity:.8}).addTo(lmap));
+  if(geo.start){L.circleMarker(geo.start,{radius:8,color:'#fff',weight:3,fillColor:'#11142a',fillOpacity:1}).addTo(lmap).bindTooltip('Salida',{permanent:true,direction:'top',offset:[0,-8]});
+    const a=document.querySelector(`[data-rt="${sel.e.id}"] [data-go]`);if(a)a.href=`https://www.google.com/maps/dir/?api=1&destination=${geo.start[0].toFixed(5)},${geo.start[1].toFixed(5)}&travelmode=${sel.ty==='pie'?'walking':'bicycling'}`}
   lmap.fitBounds(L.latLngBounds(all),{padding:[20,20]});
-  if(info)info.innerHTML=`<b>${esc(sel.name)}</b> · recorrido dibujado: ${String(Math.round(geo.km*10)/10).replace('.',',')} km${sel.km?' (oficial: '+String(sel.km).replace('.',',')+' km)':''}`;
-  if(!sel.km){sel.e.km2=Math.round(geo.km*10)/10;if(RT){try{localStorage.setItem('kronos-routes',JSON.stringify(RT))}catch(e){}}}
+  if(info)info.innerHTML=`<b>${esc(sel.name)}</b> · ${geo.km?String(Math.round(geo.km*10)/10).replace('.',',')+' km de recorrido':''}${geo.start?' · el punto negro es la salida':''}`;
+  if(!sel.km&&geo.km){sel.e.km2=Math.round(geo.km*10)/10;if(RT){try{localStorage.setItem('kronos-routes',JSON.stringify(RT))}catch(e){}}}
 }
 
 /* ---------- eventos ---------- */
@@ -1331,8 +1343,9 @@ document.addEventListener('click',e=>{
   const xe=t.closest('[data-exedit]');if(xe){examSheet(xe.dataset.exedit===''?null:+xe.dataset.exedit);return}
   if(t.closest('#addExam')){examSheet(null);return}
   if(t.closest('#wx')){wxSheet();return}
-  const rc=t.closest('[data-rtchip]');if(rc){rtChip=rc.dataset.rtchip;rtSel=null;renderMove();return}
+  const rc=t.closest('[data-rtchip]');if(rc){rtChip=rc.dataset.rtchip;rtQ='';rtSel=null;renderMove();return}
   if(t.closest('[data-rtreload]')){loadRoutes(true);return}
+  if(t.closest('[data-rtretry]')){e.preventDefault();renderMove();return}
   const rt=t.closest('[data-rt]');if(rt&&!t.closest('a')){rtSel=+rt.dataset.rt;renderMove();$('#map').scrollIntoView({behavior:'smooth',block:'center'});return}
   if(t.closest('[data-loc]')){const bt=t.closest('[data-loc]');bt.textContent='Buscando…';locate(()=>{if(view==='move'){rtSel=null;renderMove()}});setTimeout(()=>{if(bt.isConnected)bt.textContent='Usar mi ubicación'},16000);return}
   if(t.closest('#noInstall')){try{localStorage.setItem('kronos-noinstall',String(Date.now()+14*864e5))}catch(e){}renderInstall();return}
