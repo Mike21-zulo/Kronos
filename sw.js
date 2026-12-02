@@ -1,5 +1,5 @@
 /* Kronos: guarda la app en el móvil para que funcione sin internet */
-const V='kronos-v1';
+const V='kronos-v2';
 const CORE=['./','index.html','manifest.webmanifest','icons/icon-192.png','icons/icon-512.png','icons/maskable-512.png','icons/apple-touch-icon.png',
 'ex/0077-relaxation.svg','ex/0077-tension.svg','ex/0105-relaxation.svg','ex/0105-tension.svg','ex/0109-relaxation.svg','ex/0109-tension.svg','ex/0113-relaxation.svg','ex/0113-tension.svg','ex/0121-relaxation.svg','ex/0121-tension.svg','ex/0130-relaxation.svg','ex/0130-tension.svg','ex/0162-relaxation.svg','ex/0162-tension.svg','ex/0284-relaxation.svg','ex/0284-tension.svg'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting()))});

@@ -210,6 +210,8 @@ main{padding-bottom:72px}
 .hours{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
 .hr{flex:0 0 58px;background:var(--card);border-radius:14px;padding:8px 4px;display:flex;flex-direction:column;align-items:center;gap:4px}
 .hr small{font-size:12px;color:var(--mut)}.hr .pp{color:#2b7fd9;font-weight:600}.hr .wxi{width:22px;height:22px}
+.steps{margin:8px 0 0;padding-left:22px;font-size:14.5px}.steps li{margin:4px 0}
+.install{border-left:6px solid var(--lime);margin-top:14px}.install .ih{display:flex;justify-content:space-between;align-items:center;gap:8px}.install .x{background:none;color:var(--mut);min-height:34px;padding:0 8px}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(150px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:14px;z-index:60;font-size:14px;max-width:calc(100vw - 32px)}
 </style>
 </head>
@@ -228,6 +230,7 @@ main{padding-bottom:72px}
 <main class="wrap">
   <section id="v-hoy">
     <div class="tiles" id="tiles"></div>
+    <div id="installTip"></div>
     <div id="banner"></div>
     <div class="sech"><h3>Plan de hoy</h3><div class="bs"><button id="addBlock">+ Añadir</button></div></div>
     <div class="tl" id="plan"></div>
@@ -522,6 +525,13 @@ function drawRoute(day){
 }
 function streak(){let k=0;const d=nowD();if(!S.carnet[key(d)])d.setDate(d.getDate()-1);while(S.carnet[key(d)]){k++;d.setDate(d.getDate()-1)}return k}
 function mstreak(){let k=0;const d=nowD();if(!S.moves[key(d)])d.setDate(d.getDate()-1);while(S.moves[key(d)]){k++;d.setDate(d.getDate()-1)}return k}
+const isApp=()=>matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: minimal-ui)').matches||navigator.standalone===true;
+function renderInstall(){
+  const el=$('#installTip');if(!el)return;let off=0;try{off=+localStorage.getItem('kronos-noinstall')||0}catch(e){}
+  if(isApp()||off>Date.now()||!S.cfg){el.innerHTML='';return}
+  const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
+  el.innerHTML=`<div class="card install"><div class="ih"><b>Instala Kronos en tu móvil</b><button class="x" id="noInstall" aria-label="Ocultar">✕</button></div>${ios?'<ol class="steps"><li>Ábrela en <b>Safari</b>.</li><li>Toca el botón <b>Compartir</b>.</li><li>Elige <b>«Añadir a pantalla de inicio»</b>.</li></ol>':`<ol class="steps"><li>Entra en <b>Chrome</b> y abre Kronos.</li><li>Dale a los <b>3 puntos ⋮</b> de arriba a la derecha.</li><li>Baja y dale a <b>«Instalar»</b> (o «Añadir a pantalla de inicio») y luego a <b>«Crear acceso directo»</b> o «Instalar».</li></ol>`}${installEvt?'<button class="b-blue" style="width:100%;margin-top:8px" id="doInstall2">Instalar ahora</button>':''}</div>`;
+}
 function renderTiles(){
   const ex=openExams()[0],pend=S.todos.filter(t=>!t.d).length,st=streak();
   $('#tiles').innerHTML=`<button class="tile" data-goto-v="exam"><span class="tag" style="color:var(--c-estudio)">${ex?esc(ex.name):'Exámenes'}</span><span><span class="n">${ex?daysTo(ex.date):'–'}</span><div class="l">${ex?(daysTo(ex.date)===1?'día':'días')+' para el examen':'sin exámenes'}</div></span></button>
@@ -610,7 +620,7 @@ function drawMap(pk){
 }
 
 function render(){
-  renderHero();renderTiles();renderPlan();
+  renderHero();renderTiles();renderInstall();renderPlan();
   if(view==='cal')renderCal();if(view==='exam')renderExams();if(view==='move')renderMove();
 }
 
@@ -1016,7 +1026,7 @@ function ask(q){
 function setupSheet(first){
   const C=cfg();
   const sp=[['bici','Bici'],['caminar','Caminar'],['correr','Correr'],['rutina','Rutina en casa']];
-  sheet(`${first?`<div class="welcome"><h3>Kaixo! Esto es Kronos</h3><p>Tu día organizado en un plan que se adapta a ti. Cuéntame cuatro cosas y listo. Todo se guarda solo en este móvil.</p></div>`:'<h3>Ajustes</h3>'}
+  sheet(`${first?`<div class="welcome"><h3>Kaixo! Esto es Kronos</h3><p>Tu día organizado en un plan que se adapta a ti. Cuéntame cuatro cosas y listo. Todo se guarda solo en este móvil.</p></div>${isApp()?'':`<div class="card install"><b>Para tenerla como app</b>${'<ol class="steps"><li>Entra en <b>Chrome</b> y abre Kronos.</li><li>Dale a los <b>3 puntos ⋮</b> de arriba a la derecha.</li><li>Baja y dale a <b>«Instalar»</b> (o «Añadir a pantalla de inicio») y luego a <b>«Crear acceso directo»</b> o «Instalar».</li></ol>'}</div>`}`:'<h3>Ajustes</h3>'}
   <form id="cf">
    <div class="fg"><label for="cn">¿Cómo te llamas?</label><input id="cn" value="${esc(C.name)}" placeholder="Tu nombre" autocomplete="given-name"></div>
    <div class="setsec">Entre semana</div>
@@ -1030,7 +1040,7 @@ function setupSheet(first){
    ${first?'<p class="note" style="text-align:center">Luego podrás añadir tus exámenes en la pestaña Exámenes o diciéndoselo al secretario.</p>':''}
   </form>
   ${first?'':`<div class="setsec">Tenerla en el móvil</div>
-  <div class="card"><b>Android (Chrome)</b><ol style="margin:8px 0 0;padding-left:20px"><li>Abre la web de Kronos en Chrome.</li><li>Toca el menú ⋮ de arriba a la derecha.</li><li>Elige «Instalar aplicación» (o «Añadir a pantalla de inicio»).</li></ol><p class="note" style="margin-bottom:0">Queda un icono como cualquier app y funciona sin internet.</p>${installEvt?'<button class="b-blue" style="width:100%;margin-top:10px" id="doInstall">Instalar ahora</button>':''}</div>
+  <div class="card"><b>Android (Chrome)</b><ol class="steps"><li>Entra en <b>Chrome</b> y abre Kronos.</li><li>Dale a los <b>3 puntos ⋮</b> de arriba a la derecha.</li><li>Baja y dale a <b>«Instalar»</b> (o «Añadir a pantalla de inicio») y luego a <b>«Crear acceso directo»</b> o «Instalar».</li></ol><p class="note" style="margin-bottom:0">Queda un icono como cualquier app y funciona sin internet.</p>${installEvt?'<button class="b-blue" style="width:100%;margin-top:10px" id="doInstall">Instalar ahora</button>':''}</div>
   <div class="card"><b>iPhone (Safari)</b><p style="margin:6px 0 0">Botón Compartir y luego «Añadir a pantalla de inicio».</p></div>
   <div class="setsec">Tus datos</div>
   <p class="note" style="margin-top:0">Todo se guarda solo en este móvil, nadie más lo ve. Haz una copia de vez en cuando por si cambias de móvil o borras datos del navegador.</p>
@@ -1055,7 +1065,8 @@ function setupSheet(first){
 function infoSheet(){setupSheet(false)}
 function toast(t){const d=document.createElement('div');d.className='toast';d.setAttribute('role','status');d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),3500)}
 let installEvt=null;
-addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e});
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;renderInstall()});
+addEventListener('appinstalled',()=>{installEvt=null;renderInstall()});
 /* enlace con datos: #datos=<base64> carga exámenes, pendientes, etc. */
 function importFromHash(){
   const m=location.hash.match(/^#datos=(.+)$/);if(!m)return false;
@@ -1146,6 +1157,8 @@ document.addEventListener('click',e=>{
   const xe=t.closest('[data-exedit]');if(xe){examSheet(xe.dataset.exedit===''?null:+xe.dataset.exedit);return}
   if(t.closest('#addExam')){examSheet(null);return}
   if(t.closest('#wx')){wxSheet();return}
+  if(t.closest('#noInstall')){try{localStorage.setItem('kronos-noinstall',String(Date.now()+14*864e5))}catch(e){}renderInstall();return}
+  if(t.closest('#doInstall2')&&installEvt){installEvt.prompt();installEvt.userChoice.finally(()=>{installEvt=null;renderInstall()});return}
   if(t.closest('#clearShop')){S.shop=S.shop.filter(x=>!x.d);save();rerenderTodos();return}
   const mm=t.closest('[data-mapmode]');if(mm){mapSvg=mm.dataset.mapmode==='svg';renderMove();return}
   if(t.closest('#tileCarnet')){const k=todayKey();S.carnet[k]=(S.carnet[k]||0)+1;save();renderTiles();const n=$('#tileCarnet .l');if(n)n.textContent='¡+1! Hoy llevas '+S.carnet[k];return}
