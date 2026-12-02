@@ -1,0 +1,23 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'io.github.mike21zulo.kronos'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'io.github.mike21zulo.kronos'
+        minSdk 21
+        targetSdk 34
+        versionCode((System.getenv('GITHUB_RUN_NUMBER') ?: '1') as int)
+        versionName '1.0'
+    }
+    signingConfigs {
+        release {
+            storeFile file(System.getenv('KS_PATH') ?: 'kronos.jks')
+            storePassword System.getenv('KS_PASS')
+            keyAlias 'kronos'
+            keyPassword System.getenv('KS_PASS')
+        }
+    }
+    buildTypes { release { minifyEnabled false; signingConfig signingConfigs.release } }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+dependencies { implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.5.0' }

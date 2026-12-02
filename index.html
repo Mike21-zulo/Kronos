@@ -225,7 +225,7 @@ main{padding-bottom:72px}
 .hr{flex:0 0 58px;background:var(--card);border-radius:14px;padding:8px 4px;display:flex;flex-direction:column;align-items:center;gap:4px}
 .hr small{font-size:12px;color:var(--mut)}.hr .pp{color:#2b7fd9;font-weight:600}.hr .wxi{width:22px;height:22px}
 .steps{margin:8px 0 0;padding-left:22px;font-size:14.5px}.steps li{margin:4px 0}
-.install{border-left:6px solid var(--lime);margin-top:14px}.install .ih{display:flex;justify-content:space-between;align-items:center;gap:8px}.install .x{background:none;color:var(--mut);min-height:34px;padding:0 8px}
+.install{border-left:6px solid var(--lime);margin-top:14px}.bigi{width:100%;min-height:56px;font-size:1.1rem;margin-top:8px}.bigi2{display:block;text-align:center;margin-top:8px}.manual{margin-top:8px}.manual summary{cursor:pointer;color:var(--mut);font-size:.9rem;padding:6px 0}.install .ih{display:flex;justify-content:space-between;align-items:center;gap:8px}.install .x{background:none;color:var(--mut);min-height:34px;padding:0 8px}
 .tundo{flex:none;white-space:nowrap;min-height:34px;margin-left:12px;padding:0 12px;background:var(--lime);color:var(--onlime);font-weight:700;font-size:14px}
 .toast{display:flex;align-items:center;gap:4px;width:max-content;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(150px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:14px;z-index:60;font-size:14px;max-width:calc(100vw - 32px)}
 </style>
@@ -557,11 +557,28 @@ function drawRoute(day){
 function streak(){let k=0;const d=nowD();if(!S.carnet[key(d)])d.setDate(d.getDate()-1);while(S.carnet[key(d)]){k++;d.setDate(d.getDate()-1)}return k}
 function mstreak(){let k=0;const d=nowD();if(!S.moves[key(d)])d.setDate(d.getDate()-1);while(S.moves[key(d)]){k++;d.setDate(d.getDate()-1)}return k}
 const isApp=()=>matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: minimal-ui)').matches||navigator.standalone===true;
+const STEPS='<ol class="steps"><li>Entra en <b>Chrome</b> y abre Kronos.</li><li>Dale a los <b>3 puntos ⋮</b> de arriba a la derecha.</li><li>Baja y dale a <b>«Instalar»</b> (o «Añadir a pantalla de inicio») y luego a <b>«Crear acceso directo»</b> o «Instalar».</li></ol>';
+const SITE='https://mike21-zulo.github.io/Kronos/',APK='https://github.com/Mike21-zulo/Kronos/releases/latest/download/Kronos.apk',HAS_APK=false;
+const isIOS=()=>/iphone|ipad|ipod/i.test(navigator.userAgent),isAndroid=()=>/android/i.test(navigator.userAgent);
+function instBox(){
+  if(isApp())return '<p class="note" style="margin:6px 0 0">Ya la tienes instalada. 👍</p>';
+  if(isIOS())return '<ol class="steps"><li>Ábrela en <b>Safari</b>.</li><li>Toca el botón <b>Compartir</b>.</li><li>Elige <b>«Añadir a pantalla de inicio»</b>.</li></ol>';
+  let h='';
+  if(installEvt)h+='<button class="b-blue bigi" data-install="1">📲 Instalar Kronos</button><p class="note" style="margin:6px 0 0">Te preguntará si quieres instalarla: dale a «Instalar» y listo.</p>';
+  if(HAS_APK&&isAndroid())h+=`<a class="gmlink bigi2" href="${APK}" rel="noopener">⬇️ Descargar la app (APK)</a>`;
+  h+=`<details class="manual"${installEvt?'':' open'}><summary>${installEvt?'¿No te funciona el botón?':'Cómo instalarla'}</summary>${STEPS}</details>`;
+  return h;
+}
+function fillInstall(){document.querySelectorAll('[data-instbox]').forEach(x=>x.innerHTML=instBox())}
+async function doInstall(){if(!installEvt)return;installEvt.prompt();try{await installEvt.userChoice}catch(e){}installEvt=null;fillInstall();renderInstall()}
+async function shareKronos(){const d={title:'Kronos',text:'Mira Kronos, la app con la que organizo el día. Ábrela y dale a «Instalar Kronos»:',url:SITE+'?instalar=1'};
+  try{if(navigator.share){await navigator.share(d);return}}catch(e){if(e&&e.name==='AbortError')return}
+  try{await navigator.clipboard.writeText(d.text+' '+d.url);toast('Enlace copiado. Pégalo en WhatsApp.')}catch(e){toast(d.url)}}
 function renderInstall(){
   const el=$('#installTip');if(!el)return;let off=0;try{off=+localStorage.getItem('kronos-noinstall')||0}catch(e){}
+  if(/instalar=1/.test(location.search))off=0;
   if(isApp()||off>Date.now()||!S.cfg){el.innerHTML='';return}
-  const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
-  el.innerHTML=`<div class="card install"><div class="ih"><b>Instala Kronos en tu móvil</b><button class="x" id="noInstall" aria-label="Ocultar">✕</button></div>${ios?'<ol class="steps"><li>Ábrela en <b>Safari</b>.</li><li>Toca el botón <b>Compartir</b>.</li><li>Elige <b>«Añadir a pantalla de inicio»</b>.</li></ol>':`<ol class="steps"><li>Entra en <b>Chrome</b> y abre Kronos.</li><li>Dale a los <b>3 puntos ⋮</b> de arriba a la derecha.</li><li>Baja y dale a <b>«Instalar»</b> (o «Añadir a pantalla de inicio») y luego a <b>«Crear acceso directo»</b> o «Instalar».</li></ol>`}${installEvt?'<button class="b-blue" style="width:100%;margin-top:8px" id="doInstall2">Instalar ahora</button>':''}</div>`;
+  el.innerHTML=`<div class="card install"><div class="ih"><b>Instala Kronos en tu móvil</b><button class="x" id="noInstall" aria-label="Ocultar">✕</button></div><div data-instbox>${instBox()}</div></div>`;
 }
 function renderTiles(){
   const ex=openExams()[0],pend=S.todos.filter(t=>!t.d).length,st=streak();
@@ -1094,7 +1111,7 @@ function ask(q){
 function setupSheet(first){
   const C=cfg();
   const sp=[['bici','Bici'],['caminar','Caminar'],['correr','Correr'],['rutina','Rutina en casa']];
-  sheet(`${first?`<div class="welcome"><h3>Kaixo! Esto es Kronos</h3><p>Tu día organizado en un plan que se adapta a ti. Cuéntame cuatro cosas y listo. Todo se guarda solo en este móvil.</p></div>${isApp()?'':`<div class="card install"><b>Para tenerla como app</b>${'<ol class="steps"><li>Entra en <b>Chrome</b> y abre Kronos.</li><li>Dale a los <b>3 puntos ⋮</b> de arriba a la derecha.</li><li>Baja y dale a <b>«Instalar»</b> (o «Añadir a pantalla de inicio») y luego a <b>«Crear acceso directo»</b> o «Instalar».</li></ol>'}</div>`}`:'<h3>Ajustes</h3>'}
+  sheet(`${first?`<div class="welcome"><h3>Kaixo! Esto es Kronos</h3><p>Tu día organizado en un plan que se adapta a ti. Cuéntame cuatro cosas y listo. Todo se guarda solo en este móvil.</p></div>${isApp()?'':`<div class="card install"><b>Para tenerla como app</b><div data-instbox>${instBox()}</div></div>`}`:'<h3>Ajustes</h3>'}
   <form id="cf">
    <div class="fg"><label for="cn">¿Cómo te llamas?</label><input id="cn" value="${esc(C.name)}" placeholder="Tu nombre" autocomplete="given-name"></div>
    <div class="setsec">Entre semana</div>
@@ -1108,8 +1125,8 @@ function setupSheet(first){
    ${first?'<p class="note" style="text-align:center">Luego podrás añadir tus exámenes en la pestaña Exámenes o diciéndoselo al secretario.</p>':''}
   </form>
   ${first?'':`<div class="setsec">Tenerla en el móvil</div>
-  <div class="card"><b>Android (Chrome)</b><ol class="steps"><li>Entra en <b>Chrome</b> y abre Kronos.</li><li>Dale a los <b>3 puntos ⋮</b> de arriba a la derecha.</li><li>Baja y dale a <b>«Instalar»</b> (o «Añadir a pantalla de inicio») y luego a <b>«Crear acceso directo»</b> o «Instalar».</li></ol><p class="note" style="margin-bottom:0">Queda un icono como cualquier app y funciona sin internet.</p>${installEvt?'<button class="b-blue" style="width:100%;margin-top:10px" id="doInstall">Instalar ahora</button>':''}</div>
-  <div class="card"><b>iPhone (Safari)</b><p style="margin:6px 0 0">Botón Compartir y luego «Añadir a pantalla de inicio».</p></div>
+  <div class="card"><div data-instbox>${instBox()}</div><p class="note" style="margin-bottom:0">Queda un icono como cualquier app y funciona sin internet.</p></div>
+  <div class="card"><b>Pásasela a un amigo</b><p style="margin:6px 0 10px">Le llega un enlace por WhatsApp. Lo abre, le da a «Instalar Kronos» y ya está. Sus datos son solo suyos.</p><button class="b-blue" style="width:100%" data-share="1">Compartir Kronos</button></div>
   <div class="setsec">Tus datos</div>
   <p class="note" style="margin-top:0">Todo se guarda solo en este móvil, nadie más lo ve. Haz una copia de vez en cuando por si cambias de móvil o borras datos del navegador.</p>
   <div class="row2"><button id="exp">Guardar copia</button><button id="imp">Recuperar copia</button></div><input type="file" id="impf" accept="application/json,.json" hidden>
@@ -1123,7 +1140,6 @@ function setupSheet(first){
       if(JSON.stringify(cfg())!==old){const k=todayKey(),d=S.days[k];if(d&&!d.blocks.some(b=>b.st!=='todo'))delete S.days[k];else if(d){d.start=(nowD().getDay()%6?S.cfg.free:S.cfg.weStart);const cena=d.blocks.find(b=>b.k==='comida'&&b.t==='Cena'&&b.st==='todo');if(cena)cena.fix=S.cfg.dinner;reflow(d,nowMin())}}
       saveNow();closeSheet();render();if(first)toast('¡Listo! Toca el botón Secretario si quieres apuntar algo.');};
     if(first)return;
-    const di=el.querySelector('#doInstall');if(di)di.onclick=async()=>{installEvt.prompt();try{await installEvt.userChoice}catch(e){}installEvt=null;closeSheet()};
     el.querySelector('#exp').onclick=()=>{saveNow();const blob=new Blob([JSON.stringify(S)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='kronos-copia-'+todayKey()+'.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)};
     el.querySelector('#imp').onclick=()=>el.querySelector('#impf').click();
     el.querySelector('#impf').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const o=JSON.parse(await f.text());if(!o||!o.exams)throw 0;S=migrate(o);saveNow();closeSheet();render();toast('Copia recuperada.')}catch(err){toast('Ese archivo no es una copia de Kronos.')}};
@@ -1136,8 +1152,8 @@ function toast(t,undo){document.querySelectorAll('.toast').forEach(x=>x.remove()
   if(undo){const b=document.createElement('button');b.textContent='Deshacer';b.className='tundo';b.onclick=()=>{d.remove();undo()};d.appendChild(b)}
   document.body.appendChild(d);setTimeout(()=>d.remove(),undo?7000:3500)}
 let installEvt=null;
-addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;renderInstall()});
-addEventListener('appinstalled',()=>{installEvt=null;renderInstall()});
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;renderInstall();fillInstall()});
+addEventListener('appinstalled',()=>{installEvt=null;renderInstall();fillInstall();toast('¡Kronos instalada! Ya la tienes en el móvil.')});
 /* enlace con datos: #datos=<base64> carga exámenes, pendientes, etc. */
 function importFromHash(){
   const m=location.hash.match(/^#datos=(.+)$/);if(!m)return false;
@@ -1350,7 +1366,8 @@ document.addEventListener('click',e=>{
   const rt=t.closest('[data-rt]');if(rt&&!t.closest('a')){rtSel=+rt.dataset.rt;renderMove();$('#map').scrollIntoView({behavior:'smooth',block:'center'});return}
   if(t.closest('[data-loc]')){const bt=t.closest('[data-loc]');bt.textContent='Buscando…';locate(()=>{if(view==='move'){rtSel=null;renderMove()}});setTimeout(()=>{if(bt.isConnected)bt.textContent='Usar mi ubicación'},16000);return}
   if(t.closest('#noInstall')){try{localStorage.setItem('kronos-noinstall',String(Date.now()+14*864e5))}catch(e){}renderInstall();return}
-  if(t.closest('#doInstall2')&&installEvt){installEvt.prompt();installEvt.userChoice.finally(()=>{installEvt=null;renderInstall()});return}
+  if(t.closest('[data-install]')){doInstall();return}
+  if(t.closest('[data-share]')){shareKronos();return}
   if(t.closest('#clearShop')){S.shop=S.shop.filter(x=>!x.d);save();rerenderTodos();return}
   const mm=t.closest('[data-mapmode]');if(mm){mapSvg=mm.dataset.mapmode==='svg';renderMove();return}
   if(t.closest('#tileCarnet')){const k=todayKey();S.carnet[k]=(S.carnet[k]||0)+1;save();renderTiles();const n=$('#tileCarnet .l');if(n)n.textContent='¡+1! Hoy llevas '+S.carnet[k];return}

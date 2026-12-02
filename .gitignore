@@ -1,0 +1,4 @@
+twa/.gradle/
+twa/build/
+twa/app/build/
+*.jks

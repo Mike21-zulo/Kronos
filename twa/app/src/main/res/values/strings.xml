@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">Kronos</string>
+    <string name="asset_statements">[{ \"relation\": [\"delegate_permission/common.handle_all_urls\"], \"target\": { \"namespace\": \"web\", \"site\": \"https://mike21-zulo.github.io\" } }]</string>
+</resources>

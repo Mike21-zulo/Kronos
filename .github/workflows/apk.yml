@@ -1,0 +1,35 @@
+name: App Android (APK)
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['twa/**', '.github/workflows/apk.yml']
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.7' }
+      - name: Firma
+        run: |
+          echo "KS_PASS=$(openssl rand -hex 16)" >> "$GITHUB_ENV"
+          echo "KS_PATH=$RUNNER_TEMP/kronos.jks" >> "$GITHUB_ENV"
+      - name: Crear la llave de firma
+        run: keytool -genkeypair -v -keystore "$KS_PATH" -alias kronos -keyalg RSA -keysize 2048 -validity 10000 -storepass "$KS_PASS" -keypass "$KS_PASS" -dname "CN=Kronos"
+      - name: Compilar
+        working-directory: twa
+        run: gradle assembleRelease --no-daemon
+      - name: Publicar
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp twa/app/build/outputs/apk/release/app-release.apk Kronos.apk
+          keytool -list -v -keystore "$KS_PATH" -storepass "$KS_PASS" | grep SHA256
+          gh release delete app --yes --cleanup-tag || true
+          gh release create app Kronos.apk --title "Kronos para Android" --latest \
+            --notes "Descarga Kronos.apk en el móvil y ábrelo para instalar Kronos. Si Android lo pide, permite instalar apps de esta fuente."
