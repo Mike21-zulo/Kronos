@@ -96,7 +96,7 @@ body.nothoy #now,body.nothoy #route,body.nothoy #status{display:none}body.nothoy
 .it.s-done .node,.it.s-skip .node{background:var(--mut)!important}
 .it.s-skip{opacity:.5}
 .it.cur .body{box-shadow:0 0 0 2.5px var(--lime)}
-.it.over .t{color:var(--c-estudio)}.oacts{margin-top:8px}.alsw{display:flex;gap:10px;align-items:center;margin:10px 0 4px;color:var(--ink);font-weight:500}.alsw input{width:20px;height:20px;flex:none}.setl{font-size:13px;color:var(--mut);font-weight:600;margin:10px 0 6px}.oacts button{min-height:38px;font-size:14px}.it.sleep{cursor:default}
+.it.over .t{color:var(--c-estudio)}.oacts{margin-top:8px}.setc{margin-bottom:12px}.seth{font:700 17px Archivo;margin-bottom:10px}.setd{background:var(--card);border-radius:18px;margin-top:10px;padding:0 14px}.setd summary{cursor:pointer;font-weight:700;padding:14px 0;list-style-position:inside}.setd[open]{padding-bottom:12px}.setd .card{box-shadow:none;border:1px solid var(--line)}.alp{margin:4px 0 12px}.alp.off .alm{display:none}.alm button{font-size:13px}.alsw{display:flex;gap:10px;align-items:center;margin:10px 0 4px;color:var(--ink);font-weight:500}.alsw input{width:20px;height:20px;flex:none}.setl{font-size:13px;color:var(--mut);font-weight:600;margin:10px 0 6px}.oacts button{min-height:38px;font-size:14px}.it.sleep{cursor:default}
 .pill{display:inline-block;font-size:11.5px;font-weight:700;border-radius:99px;padding:1px 8px;margin-left:6px;vertical-align:1px;background:var(--card2);color:var(--mut)}
 .pill.run{background:var(--lime);color:var(--onlime)}
 .note{font-size:13px;color:var(--mut)}
@@ -262,7 +262,9 @@ main{padding-bottom:72px}
     <div class="card"><h4 style="font-size:17px;margin-bottom:6px">Añadir al calendario</h4>
       <form id="addEv"><div class="fg"><input id="evT" placeholder="Ej.: entregar práctica de Programación" autocomplete="off"></div>
       <div class="two"><input type="date" id="evD"><select id="evK"><option value="tarea">Entrega</option><option value="estudio">Examen</option><option value="otro">Otro</option></select></div>
-      <button class="b-blue" style="width:100%;margin-top:10px">Añadir</button></form></div>
+      <div class="fg" style="margin-top:10px"><label for="evH">Hora (opcional)</label><input type="time" id="evH"></div>
+      <div id="evAl"></div>
+      <button class="b-blue" style="width:100%;margin-top:4px">Añadir</button></form></div>
     <div class="sech"><h3>Pendientes</h3></div>
     <div class="card" id="todosCal"></div>
     <div class="sech"><h3>Lista de la compra</h3><div class="bs"><button id="clearShop">Quitar lo comprado</button></div></div>
@@ -794,7 +796,7 @@ function editSheet(id){
    <div class="two"><div class="fg"><label for="bs">Empieza</label><input type="time" id="bs" value="${hm(startOf(v))}"></div>
    <div class="fg"><label for="bm">Minutos</label><div class="stepper"><button type="button" data-step="-5">−</button><input id="bm" inputmode="numeric" value="${v.min}"><button type="button" data-step="5">+</button></div></div></div>
    <label style="display:flex;gap:8px;align-items:center;margin-bottom:12px"><input type="checkbox" id="bfix" style="width:20px;height:20px" ${v.fix?'checked':''}> Hora fija (no se mueve aunque cambie lo demás)</label>
-   ${noTimer(v)?'':`<label style="display:flex;gap:8px;align-items:center;margin-bottom:12px"><input type="checkbox" id="bal" style="width:20px;height:20px" ${v.noal?'':'checked'}> Avisarme cuando se acabe el tiempo</label>`}
+   ${alPick('block',v)}
    <div class="fg"><label for="bd">Notas</label><input id="bd" value="${esc(v.d)}" placeholder="Opcional"></div>
    <div class="row2"><button class="b-blue">Guardar</button>${b?'<button type="button" class="danger" id="bdel">Borrar</button>':''}</div>
   </form>`,el=>{
@@ -808,7 +810,7 @@ function editSheet(id){
       const o=b||B(k,t,'',30);o.t=t.slice(0,90);o.k=k;o.min=Math.max(5,Math.min(240,parseInt(el.querySelector('#bm').value)||30));o.d=el.querySelector('#bd').value.slice(0,200);o.user=1;
       const fix=el.querySelector('#bfix').checked,time=el.querySelector('#bs').value;
       if(fix&&/^\d\d:\d\d$/.test(time))o.fix=time;else delete o.fix;
-      const bal=el.querySelector('#bal');if(bal){if(bal.checked)delete o.noal;else o.noal=1}
+      const ap=el.querySelector('[data-alp]');if(ap){o.al=readAl(ap);askPerm(o.al)}
       if(k==='mover'&&!o.act)o.act=actFor(o.t);
       if(!b){if(!fix){const at=toMin(time||hm(n));const L=sorted(day).filter(x=>x.st==='todo');const nx=L.find(x=>x.s>=at);if(nx)day.blocks.splice(day.blocks.indexOf(nx),0,o);else day.blocks.push(o)}else day.blocks.push(o)}
       else if(!fix&&o.st==='todo'&&time!==orig){const at=toMin(time);day.blocks.splice(day.blocks.indexOf(o),1);const L=sorted(day).filter(x=>x.st==='todo');const nx=L.find(x=>x.s>=at);if(nx)day.blocks.splice(day.blocks.indexOf(nx),0,o);else day.blocks.push(o)}
@@ -824,84 +826,102 @@ function examSheet(ei){
    <div class="fg"><label for="xd">Fecha</label><input type="date" id="xd" value="${esc(e?e.date:'')}" required></div>
    <div class="fg"><label for="xs">Qué entra (opcional)</label><input id="xs" value="${esc(e?e.sub:'')}" placeholder="Ej.: Corriente alterna"></div>
    ${e?'':'<div class="fg"><label for="xt">Temas (opcional, separados por comas)</label><input id="xt" placeholder="Ej.: Fasores, Impedancia, Resonancia"></div>'}
-   <label style="display:flex;gap:8px;align-items:center;margin-bottom:12px"><input type="checkbox" id="xal" style="width:20px;height:20px" ${e&&e.noal?'':'checked'}> Avisarme cuando se acerque</label>
+   ${alPick('date',e)}
    <div class="row2"><button class="b-blue">Guardar</button>${e?'<button type="button" class="danger" id="xdel">Borrar examen</button>':''}</div></form>`,el=>{
     if(e)el.querySelector('#xdel').onclick=()=>{S.exams.splice(ei,1);save();closeSheet();render()};
     el.querySelector('#xf').onsubmit=ev=>{ev.preventDefault();const n=el.querySelector('#xn').value.trim(),d=el.querySelector('#xd').value;if(!n||!d)return;
-      const o=e||{id:nid(),min:0,notes:'',temas:[]};o.name=n.slice(0,40);o.date=d;o.sub=el.querySelector('#xs').value.trim().slice(0,80);if(el.querySelector('#xal').checked)delete o.noal;else o.noal=1;
+      const o=e||{id:nid(),min:0,notes:'',temas:[]};o.name=n.slice(0,40);o.date=d;o.sub=el.querySelector('#xs').value.trim().slice(0,80);o.al=readAl(el.querySelector('[data-alp]'));askPerm(o.al);
       if(!e){const t=el.querySelector('#xt').value;o.temas=t.split(/[,;\n]/).map(x=>x.trim()).filter(Boolean).slice(0,30).map(x=>[x.slice(0,80),0]);S.exams.push(o)}
       S.exams.sort((a,b)=>a.date.localeCompare(b.date));save();closeSheet();render()};
     if(!e)setTimeout(()=>el.querySelector('#xn').focus(),50);
   });
 }
 
-/* ---------- avisos: alarma al acabar el tiempo y fechas que se acercan ---------- */
-const AL0={on:0,timer:1,pre:0,rep:2,dates:1,days:[0,1,3],hour:'09:00',snd:'bip',vol:70};
+/* ---------- avisos: cada cosa elige si avisa, cuánto antes y cómo ---------- */
+const AL0={snd:'bip',vol:70};
 const alc=()=>Object.assign({},AL0,cfg().al||{});
 function setAl(p){S.cfg=Object.assign(cfg(),{al:Object.assign(alc(),p)});saveNow()}
+const ALDEF={date:{b:1440,snd:1,vib:1,ntf:1},block:{b:-1,end:1,rep:2,snd:1,vib:1,ntf:1}};
+const itAl=(x,kind)=>Object.assign({},ALDEF[kind],x&&x.al||{},x&&x.noal&&!x.al?{off:1}:{});
 let ALD={};try{ALD=JSON.parse(localStorage.getItem('kronos-al')||'{}')||{}}catch(e){}
 const alDone=k=>!!ALD[k];
 function alMark(k){ALD[k]=Date.now();const cut=Date.now()-40*864e5;for(const x in ALD)if(ALD[x]<cut)delete ALD[x];lsSet('kronos-al',JSON.stringify(ALD))}
 const SND={bip:[[880,.15],[0,.1],[880,.15],[0,.1],[880,.3]],campana:[[1320,.6],[990,.9]],suave:[[523,.35],[659,.35],[784,.7]]};
 function audio(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume()}catch(e){}return actx}
 const vib=()=>{try{navigator.vibrate&&navigator.vibrate([300,150,300,150,500])}catch(e){}};
-function ring(times){const a=alc();vib();if(a.snd==='no'||!a.vol)return;const ac=audio();if(!ac)return;
+function ring(times){const a=alc();if(!a.vol)return;const ac=audio();if(!ac)return;
   try{let t=ac.currentTime+.05;const v=Math.max(.001,a.vol/100*.6);
     for(let r=0;r<(times||1);r++){for(const [f,d] of SND[a.snd]||SND.bip){if(f){const o=ac.createOscillator(),g=ac.createGain();o.type=a.snd==='bip'?'square':'sine';o.frequency.value=f;g.gain.setValueAtTime(v*(a.snd==='bip'?.5:1),t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+d+.02)}t+=d}t+=.35}
   }catch(e){}}
-async function notify(title,body,tag){
+async function notify(title,body,tag,silent){
   if(!('Notification' in window)||Notification.permission!=='granted')return;
-  const o={body,tag,renotify:true,icon:'icons/icon-192.png',badge:'icons/icon-192.png',vibrate:[300,150,300,150,500]};
+  const o={body,tag,renotify:true,silent:!!silent,icon:'icons/icon-192.png',badge:'icons/icon-192.png'};
   try{const r=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(r){await r.showNotification(title,o);return}new Notification(title,o)}catch(e){}
 }
-function fire(title,body,tag,times){ring(times);notify(title,body,tag);if(!document.hidden)toast(title+(body?' · '+body:''))}
+function fire(title,body,tag,times,m){m=m||{snd:1,vib:1,ntf:1};if(m.snd)ring(times);if(m.vib)vib();if(m.ntf)notify(title,body,tag,!m.snd);if(!document.hidden)toast(title+(body?' · '+body:''))}
+function askPerm(m){if(m&&m.ntf&&'Notification' in window&&Notification.permission==='default')try{Notification.requestPermission()}catch(e){}}
+const beforeTxt=b=>b===0?'':b<60?b+' min':b<1440?(b/60)+' h':b<10080?(b/1440===1?'1 día':(b/1440)+' días'):'1 semana';
 function checkTimer(){
-  const a=alc();if(!a.on||!a.timer)return;const day=S.days[todayKey()];if(!day)return;
-  const b=day.blocks.find(x=>x.st==='run');if(!b||b.noal||b.pauseAt!=null)return;
-  const left=b.runAt+b.min-nowMin(),id='t'+b.id+'@'+Math.round(b.runAt*60)+'@'+b.min;
-  if(a.pre&&b.min>a.pre&&left<=a.pre&&left>0&&!alDone(id+'p')){alMark(id+'p');fire('Quedan '+a.pre+' min',b.t,'kronos-t',1)}
-  if(left>0)return;
-  let r=Math.min(a.rep-1,Math.floor(-left/2));if(alDone(id+'e'+r))return;
+  const day=S.days[todayKey()];if(!day)return;const n=nowMin();
+  for(const b of day.blocks){if(b.st!=='todo'||b.over)continue;const a=itAl(b,'block');if(a.b<0||a.off)continue;
+    const k='s'+b.id+'@'+todayKey();if(n>=b.s-a.b&&n<b.s+15&&!alDone(k)){alMark(k);fire(a.b?'En '+beforeTxt(a.b)+': '+b.t:'Ahora toca: '+b.t,'Empieza a las '+hm(b.s)+'.','kronos-s'+b.id,1,a)}}
+  const b=day.blocks.find(x=>x.st==='run');if(!b||b.pauseAt!=null)return;const a=itAl(b,'block');if(!a.end||a.off)return;
+  const left=b.runAt+b.min-n,id='t'+b.id+'@'+Math.round(b.runAt*60)+'@'+b.min;if(left>0)return;
+  const r=Math.min((a.rep||1)-1,Math.floor(-left/2));if(alDone(id+'e'+r))return;
   for(let i=0;i<=r;i++)alMark(id+'e'+i);
-  fire(r?'«'+b.t+'» sigue en marcha':'¡Tiempo! «'+b.t+'» ha terminado',r?'Ya te has pasado '+Math.round(-left)+' min. Toca Hecho o +10 min.':'Toca Hecho o +10 min.','kronos-t',2);
+  fire(r?'«'+b.t+'» sigue en marcha':'¡Tiempo! «'+b.t+'» ha terminado',r?'Ya te has pasado '+Math.round(-left)+' min. Toca Hecho o +10 min.':'Toca Hecho o +10 min.','kronos-t',2,a);
 }
 function checkDates(){
-  const a=alc();if(!a.on||!a.dates||!a.days.length)return;if(Math.floor(nowMin())<toMin(a.hour))return;
-  const tk=todayKey(),due=[];
-  const its=[...S.exams.filter(e=>!e.noal).map(e=>({id:'x'+e.id,t:'Examen de '+e.name,date:e.date})),...S.events.filter(e=>!e.noal).map(e=>({id:'e'+e.id,t:e.t,date:e.date}))];
-  for(const i of its){const d=daysTo(i.date);if(d<0||!a.days.includes(d))continue;const k='d'+i.id+'@'+i.date+'@'+tk;if(!alDone(k)){alMark(k);due.push([i,d])}}
-  if(!due.length)return;
-  const when=d=>d===0?'Hoy':d===1?'Mañana':d===7?'En una semana':'En '+d+' días';
-  if(due.length===1)fire(when(due[0][1])+': '+due[0][0].t,'Kronos te lo recuerda.','kronos-d',1);
-  else fire(due.length+' cosas se acercan',due.map(([i,d])=>when(d)+': '+i.t).join(' · '),'kronos-d',1);
+  const now=Date.now();
+  const its=[...S.exams.map(e=>({id:'x'+e.id,t:'Examen de '+e.name,date:e.date,a:itAl(e,'date')})),...S.events.map(e=>({id:'e'+e.id,t:e.t,date:e.date,time:e.time,a:itAl(e,'date')}))];
+  for(const i of its){if(i.a.off||i.a.b<0)continue;
+    const base=new Date(i.date+'T'+(i.time||'09:00')+':00').getTime(),due=base-i.a.b*60e3,end=i.time?base+3600e3:new Date(i.date+'T23:59:00').getTime();
+    if(now<due||now>end)continue;const k='d'+i.id+'@'+i.date+'@'+(i.time||'')+'@'+i.a.b;if(alDone(k))continue;alMark(k);
+    const d=daysTo(i.date),when=i.a.b===0||d===0?(i.time?'A las '+i.time:'Hoy'):d===1?'Mañana':d===7?'En una semana':'En '+d+' días';
+    fire(when+': '+i.t,'Kronos te lo recuerda.','kronos-'+i.id,1,i.a)}
+}
+/* selector de aviso para cada cosa (como en un calendario) */
+function alPick(kind,x){
+  const a=itAl(x,kind),opts=kind==='block'?[[-1,'No'],[0,'Al empezar'],[5,'5 min antes'],[15,'15 min antes']]:[[-1,'No'],[0,'Ese día'],[60,'1 h antes'],[1440,'1 día antes'],[4320,'3 días antes'],[10080,'1 semana antes']];
+  const off=a.off||(a.b<0&&!(kind==='block'&&a.end));
+  return `<div class="alp ${off?'off':''}" data-alp="${kind}"><div class="setl">🔔 Avisarme</div>
+  <div class="types">${opts.map(([v,l])=>`<button type="button" data-alb="${v}" aria-pressed="${!a.off&&a.b===v}">${l}</button>`).join('')}</div>
+  ${kind==='block'?`<div class="types" style="margin-top:6px"><button type="button" data-alm="end" aria-pressed="${!a.off&&!!a.end}">⏱ Cuando se acabe el tiempo</button></div>`:''}
+  <div class="alm"><div class="setl">Cómo</div><div class="types"><button type="button" data-alm="snd" aria-pressed="${!!a.snd}">🔊 Sonido</button><button type="button" data-alm="vib" aria-pressed="${!!a.vib}">📳 Vibración</button><button type="button" data-alm="ntf" aria-pressed="${!!a.ntf}">💬 Notificación</button></div>
+  ${kind==='block'?`<div class="setl">Si no lo terminas, repetir</div><div class="types">${[1,2,3].map(v=>`<button type="button" data-alr="${v}" aria-pressed="${(a.rep||1)===v}">${v===1?'1 vez':v+' veces'}</button>`).join('')}</div>`:''}</div></div>`;
+}
+function alPickClick(t){
+  const p=t.closest('[data-alp]');if(!p)return false;const btn=t.closest('button');if(!btn||!p.contains(btn))return false;
+  if(btn.dataset.alb!=null)p.querySelectorAll('[data-alb]').forEach(x=>x.setAttribute('aria-pressed',x===btn));
+  else if(btn.dataset.alm)btn.setAttribute('aria-pressed',btn.getAttribute('aria-pressed')!=='true');
+  else if(btn.dataset.alr)p.querySelectorAll('[data-alr]').forEach(x=>x.setAttribute('aria-pressed',x===btn));
+  else return false;
+  const r=readAl(p);p.classList.toggle('off',!!r.off);return true;
+}
+function readAl(p){
+  const on=x=>{const e=p.querySelector(x);return e&&e.getAttribute('aria-pressed')==='true'?1:0};
+  const sel=p.querySelector('[data-alb][aria-pressed="true"]'),b=sel?+sel.dataset.alb:-1,end=on('[data-alm="end"]');
+  const rr=p.querySelector('[data-alr][aria-pressed="true"]');
+  const o={b,snd:on('[data-alm="snd"]'),vib:on('[data-alm="vib"]'),ntf:on('[data-alm="ntf"]')};
+  if(p.dataset.alp==='block'){o.end=end;o.rep=rr?+rr.dataset.alr:1}
+  if(b<0&&!o.end)o.off=1;
+  return o;
 }
 function alCard(box){
   const a=alc(),perm='Notification' in window?Notification.permission:'no';
-  const chip=(n,v,l,on)=>`<button type="button" data-al="${n}" data-alv="${v}" aria-pressed="${on}">${l}</button>`;
-  box.innerHTML=`<label class="alsw"><input type="checkbox" id="alOn" ${a.on?'checked':''}> <b>Avisos activados</b></label>
-  ${a.on&&perm==='default'?'<button type="button" class="b-blue" id="alPerm" style="width:100%;margin:6px 0 4px">Permitir notificaciones</button>':''}
-  ${a.on&&perm==='denied'?'<p class="note">Las notificaciones están bloqueadas para Kronos. Puedes activarlas en los ajustes del móvil (Apps → Chrome o Kronos → Notificaciones). Mientras, suena y vibra solo con la app abierta.</p>':''}
-  ${a.on?`<label class="alsw"><input type="checkbox" id="alTimer" ${a.timer?'checked':''}> Cuando se acaba el tiempo de una actividad</label>
-  ${a.timer?`<div class="setl">Avisar también antes</div><div class="types">${[[0,'No'],[1,'1 min'],[5,'5 min'],[10,'10 min']].map(([v,l])=>chip('pre',v,l,a.pre===v)).join('')}</div>
-  <div class="setl">Cuántas veces si no lo terminas (cada 2 min)</div><div class="types">${[1,2,3,5].map(v=>chip('rep',v,v===1?'1 vez':v+' veces',a.rep===v)).join('')}</div>`:''}
-  <label class="alsw"><input type="checkbox" id="alDates" ${a.dates?'checked':''}> Cuando se acerca un examen o algo del calendario</label>
-  ${a.dates?`<div class="setl">Con cuánta antelación (puedes elegir varias)</div><div class="types">${[[0,'El mismo día'],[1,'1 día antes'],[3,'3 días antes'],[7,'1 semana antes']].map(([v,l])=>chip('days',v,l,a.days.includes(v))).join('')}</div>
-  <div class="fg" style="margin-top:8px"><label for="alH">A qué hora avisar de las fechas</label><input type="time" id="alH" value="${esc(a.hour)}"></div>`:''}
-  <div class="setl">Sonido</div><div class="types">${[['bip','Bip'],['campana','Campana'],['suave','Suave'],['no','Sin sonido']].map(([v,l])=>chip('snd',v,l,a.snd===v)).join('')}</div>
-  ${a.snd!=='no'?`<div class="fg" style="margin-top:8px"><label for="alV">Volumen: <span id="alVv">${a.vol}</span> %</label><input type="range" id="alV" min="10" max="100" step="10" value="${a.vol}" style="width:100%"></div>`:''}
-  <button type="button" id="alTest" style="width:100%;margin-top:6px">Probar aviso</button>`:''}
-  <p class="note" style="margin-bottom:0">Funciona con Kronos abierta o en segundo plano. Si cierras la app del todo, el móvil puede no avisar a tiempo y te avisará al volver a abrirla. En cada actividad o examen puedes quitar su aviso.</p>`;
+  box.innerHTML=`<p class="note" style="margin-top:0">Cada examen, cosa del calendario o actividad tiene su propio aviso: lo eliges al crearla o editarla (cuánto antes, y si suena, vibra o sale notificación). Aquí solo eliges el sonido.</p>
+  ${perm==='default'?'<button type="button" class="b-blue" id="alPerm" style="width:100%;margin-bottom:8px">Permitir notificaciones</button>':''}
+  ${perm==='denied'?'<p class="note">Las notificaciones están bloqueadas. Puedes activarlas en los ajustes del móvil (Apps → Chrome o Kronos → Notificaciones).</p>':''}
+  ${perm==='granted'?'<p class="note">✅ Notificaciones permitidas.</p>':''}
+  <div class="setl">Sonido</div><div class="types">${[['bip','Bip'],['campana','Campana'],['suave','Suave']].map(([v,l])=>`<button type="button" data-als="${v}" aria-pressed="${a.snd===v}">${l}</button>`).join('')}</div>
+  <div class="fg" style="margin-top:8px"><label for="alV">Volumen: <span id="alVv">${a.vol}</span> %</label><input type="range" id="alV" min="10" max="100" step="10" value="${a.vol}" style="width:100%"></div>
+  <button type="button" id="alTest" style="width:100%">Probar aviso</button>
+  <p class="note" style="margin-bottom:0">Avisa con Kronos abierta o en segundo plano. Si cierras la app del todo, puede que el aviso llegue al volver a abrirla.</p>`;
   const q=x=>box.querySelector(x),re=()=>alCard(box);
-  q('#alOn').onchange=e=>{setAl({on:e.target.checked?1:0});audio();if(e.target.checked&&'Notification' in window&&Notification.permission==='default')Notification.requestPermission().then(re,re);else re()};
   if(q('#alPerm'))q('#alPerm').onclick=()=>Notification.requestPermission().then(re,re);
-  if(q('#alTimer'))q('#alTimer').onchange=e=>{setAl({timer:e.target.checked?1:0});re()};
-  if(q('#alDates'))q('#alDates').onchange=e=>{setAl({dates:e.target.checked?1:0});re()};
-  if(q('#alH'))q('#alH').onchange=e=>{if(/^\d\d:\d\d$/.test(e.target.value))setAl({hour:e.target.value})};
-  if(q('#alV')){q('#alV').oninput=e=>{q('#alVv').textContent=e.target.value};q('#alV').onchange=e=>{setAl({vol:+e.target.value});ring(1)}}
-  if(q('#alTest'))q('#alTest').onclick=()=>{audio();fire('Así suenan los avisos de Kronos','Ya está todo listo.','kronos-test',alc().rep>1?2:1)};
-  box.querySelectorAll('[data-al]').forEach(b=>b.onclick=()=>{const n=b.dataset.al,v=b.dataset.alv;
-    if(n==='days'){const d=+v,L=alc().days.slice();const i=L.indexOf(d);if(i>=0)L.splice(i,1);else L.push(d);setAl({days:L.sort((x,y)=>x-y)})}
-    else if(n==='snd'){setAl({snd:v});if(v!=='no')ring(1)}else setAl({[n]:+v});re()});
+  q('#alV').oninput=e=>{q('#alVv').textContent=e.target.value};q('#alV').onchange=e=>{setAl({vol:+e.target.value});ring(1)};
+  q('#alTest').onclick=()=>{audio();askPerm({ntf:1});fire('Así suenan los avisos de Kronos','Ya está todo listo.','kronos-test',1)};
+  box.querySelectorAll('[data-als]').forEach(b=>b.onclick=()=>{setAl({snd:b.dataset.als});ring(1);re()});
 }
 
 /* ---------- reproductor de rutina / carrera ---------- */
@@ -1250,27 +1270,29 @@ function setupSheet(first){
   const sp=[['bici','Bici'],['caminar','Caminar'],['correr','Correr'],['rutina','Rutina en casa']];
   sheet(`${first?`<div class="welcome"><h3>Kaixo! Esto es Kronos</h3><p>Tu día organizado en un plan que se adapta a ti. Cuéntame cuatro cosas y listo. Todo se guarda solo en este móvil.</p></div>${installed()?'':`<div class="card install"><b>Para tenerla como app</b><div data-instbox>${instBox()}</div></div>`}`:'<h3>Ajustes</h3>'}
   <form id="cf">
+   <div class="card setc"><div class="seth">👤 Tu perfil</div>
    <div class="fg"><label for="cn">¿Cómo te llamas?</label><input id="cn" value="${esc(C.name)}" placeholder="Tu nombre" autocomplete="given-name"></div>
-   <div class="fg"><label for="chome">¿Dónde vives? (para el tiempo y las rutas)</label><input id="chome" value="${esc(C.home?C.home.name:'')}" placeholder="Tu pueblo o ciudad" autocomplete="address-level2"></div>
-   <div class="setsec">Entre semana</div>
+   <div class="fg"><label for="chome">¿Dónde vives? (para el tiempo y las rutas)</label><input id="chome" value="${esc(C.home?C.home.name:'')}" placeholder="Tu pueblo o ciudad" autocomplete="address-level2"></div></div>
+   <div class="card setc"><div class="seth">🕒 Tu horario</div>
+   <div class="setl">Entre semana</div>
    <div class="three"><div class="fg"><label for="cw">Me levanto</label><input type="time" id="cw" value="${esc(C.wake)}"></div><div class="fg"><label for="ca">Clase de</label><input type="time" id="ca" value="${esc(C.clsS)}"></div><div class="fg"><label for="cb">a</label><input type="time" id="cb" value="${esc(C.clsE)}"></div></div>
    <div class="fg"><label for="cl">Libre desde (empieza el plan)</label><input type="time" id="cl" value="${esc(C.free)}"></div>
-   <div class="setsec">Todos los días</div>
-   <div class="three"><div class="fg"><label for="ce">Finde empiezo</label><input type="time" id="ce" value="${esc(C.weStart)}"></div><div class="fg"><label for="cc">Cena</label><input type="time" id="cc" value="${esc(C.dinner)}"></div><div class="fg"><label for="cd2">A dormir</label><input type="time" id="cd2" value="${esc(C.bed)}"></div></div>
+   <div class="setl">Fines de semana y todos los días</div>
+   <div class="three"><div class="fg"><label for="ce">Finde empiezo</label><input type="time" id="ce" value="${esc(C.weStart)}"></div><div class="fg"><label for="cc">Cena</label><input type="time" id="cc" value="${esc(C.dinner)}"></div><div class="fg"><label for="cd2">A dormir</label><input type="time" id="cd2" value="${esc(C.bed)}"></div></div></div>
+   <div class="card setc"><div class="seth">🏃 Ejercicio y carnet</div>
    <div class="fg"><label>Ejercicio que prefieres</label><div class="types" id="csp">${sp.map(([k,t])=>`<button type="button" data-sp="${k}" aria-pressed="${k===C.sport}">${t}</button>`).join('')}</div></div>
-   <label style="display:flex;gap:8px;align-items:center;margin-bottom:14px;color:var(--ink);font-weight:500"><input type="checkbox" id="ccar" style="width:20px;height:20px" ${C.carnet?'checked':''}> Me estoy sacando el carnet (test del teórico cada día)</label>
+   <label style="display:flex;gap:8px;align-items:center;margin-bottom:14px;color:var(--ink);font-weight:500"><input type="checkbox" id="ccar" style="width:20px;height:20px" ${C.carnet?'checked':''}> Me estoy sacando el carnet (test del teórico cada día)</label></div>
    <button class="b-blue" style="width:100%">${first?'Empezar':'Guardar'}</button>
    ${first?'<p class="note" style="text-align:center">Luego podrás añadir tus exámenes en la pestaña Exámenes o diciéndoselo al secretario.</p>':''}
   </form>
-  ${first?'':`<div class="setsec">Tenerla en el móvil</div>
+  ${first?'':`<details class="setd"><summary>🔔 Avisos: sonido y permiso</summary><div id="alCard"></div></details>
+  <details class="setd"><summary>📲 Instalar y compartir</summary>
   <div class="card"><div data-instbox>${instBox()}</div><p class="note" style="margin-bottom:0">Queda un icono como cualquier app y funciona sin internet.</p></div>
-  <div class="card"><b>Pásasela a un amigo</b><p style="margin:6px 0 10px">Le llega un enlace por WhatsApp. Lo abre, le da a «Instalar Kronos» y ya está. Sus datos son solo suyos.</p><button class="b-blue" style="width:100%" data-share="1">Compartir Kronos</button></div>
-  <div class="setsec">Avisos y alarmas</div>
-  <div class="card" id="alCard"></div>
-  <div class="setsec">Tus datos</div>
+  <div class="card"><b>Pásasela a un amigo</b><p style="margin:6px 0 10px">Le llega un enlace por WhatsApp. Lo abre, le da a «Instalar Kronos» y ya está. Sus datos son solo suyos.</p><button class="b-blue" style="width:100%" data-share="1">Compartir Kronos</button></div></details>
+  <details class="setd"><summary>💾 Tus datos y ubicación</summary>
   <p class="note" style="margin-top:0">Todo se guarda solo en este móvil, nadie más lo ve. Haz una copia de vez en cuando por si cambias de móvil o borras datos del navegador.</p>
   <div class="row2"><button id="exp">Guardar copia</button><button id="imp">Recuperar copia</button></div><input type="file" id="impf" accept="application/json,.json" hidden>
-  ${cfg().useLoc?'<p class="note">Kronos usa tu ubicación para el tiempo y las rutas. Solo se guarda en este móvil.</p><div class="row2"><button id="noLoc">Dejar de usar mi ubicación</button></div>':''}<div class="row2"><button class="danger" id="wipe">Borrar todo y empezar de cero</button></div>
+  ${cfg().useLoc?'<p class="note">Kronos usa tu ubicación para el tiempo y las rutas. Solo se guarda en este móvil.</p><div class="row2"><button id="noLoc">Dejar de usar mi ubicación</button></div>':''}<div class="row2"><button class="danger" id="wipe">Borrar todo y empezar de cero</button></div></details>
   <p class="credit" style="margin-top:14px">Kronos · ilustraciones de ejercicios: Everkinetic (CC BY-SA 4.0) · mapas: Google Maps y © OpenStreetMap (ODbL).</p>`}`,el=>{
     let spv=C.sport;
     el.querySelector('#csp').onclick=e=>{const b=e.target.closest('[data-sp]');if(!b)return;spv=b.dataset.sp;el.querySelectorAll('#csp button').forEach(x=>x.setAttribute('aria-pressed',x===b))};
@@ -1511,6 +1533,7 @@ document.addEventListener('click',e=>{
   if(t.closest('[data-rtretry]')){e.preventDefault();renderMove();return}
   const rt=t.closest('[data-rt]');if(rt&&!t.closest('a')){rtSel=+rt.dataset.rt;renderMove();$('#map').scrollIntoView({behavior:'smooth',block:'center'});return}
   if(t.closest('[data-loc]')){const bt=t.closest('[data-loc]');bt.textContent='Buscando…';locate(()=>{if(view==='move'){rtSel=null;renderMove()}});setTimeout(()=>{if(bt.isConnected)bt.textContent='Usar mi ubicación'},16000);return}
+  if(alPickClick(t))return;
   const wd=t.closest('[data-wday]');if(wd){dayPlanSheet(wd.dataset.wday);return}
   if(t.closest('#noInstall')){try{localStorage.setItem('kronos-noinstall',String(Date.now()+14*864e5))}catch(e){}renderInstall();return}
   if(t.closest('[data-install]')){doInstall();return}
@@ -1537,7 +1560,7 @@ document.addEventListener('submit',e=>{const f=e.target;
   if(f.matches('[data-addtodo]')){e.preventDefault();const i=f.querySelector('input'),v=i.value.trim();if(v){S[f.dataset.addtodo||'todos'].push({t:v.slice(0,120),d:0});save();rerenderTodos();renderTiles();const ni=document.querySelector(`[data-addtodo="${f.dataset.addtodo||'todos'}"] input`);if(ni)ni.focus()}}
   else if(f.dataset.addtema!=null){e.preventDefault();const v=f.querySelector('input').value.trim();if(v){S.exams[+f.dataset.addtema].temas.push([v.slice(0,80),0]);save();renderExams()}}
   else if(f.id==='rtF'){e.preventDefault();rtQ=$('#rtIn').value;rtSel=null;renderMove()}
-  else if(f.id==='addEv'){e.preventDefault();const t=$('#evT').value.trim(),d=$('#evD').value;if(t&&d){S.events.push({id:nid(),t:t.slice(0,90),date:d,k:$('#evK').value});$('#evT').value='';calSel=d;const dd=new Date(d+'T00:00:00');calM=new Date(dd.getFullYear(),dd.getMonth(),1);save();renderCal()}}
+  else if(f.id==='addEv'){e.preventDefault();const t=$('#evT').value.trim(),d=$('#evD').value;if(t&&d){const ev={id:nid(),t:t.slice(0,90),date:d,k:$('#evK').value},h=$('#evH').value,ap=$('#evAl [data-alp]');if(/^\d\d:\d\d$/.test(h))ev.time=h;if(ap){ev.al=readAl(ap);askPerm(ev.al)}S.events.push(ev);$('#evT').value='';$('#evH').value='';$('#evAl').innerHTML=alPick('date');calSel=d;const dd=new Date(d+'T00:00:00');calM=new Date(dd.getFullYear(),dd.getMonth(),1);save();renderCal()}}
 });
 const ro=new ResizeObserver(()=>{topo();drawRoute(today());if(view==='move'&&ROUTES[moveTab]&&nearArr()&&(mapSvg||!navigator.onLine))drawMap(ROUTES[moveTab][mapSel[moveTab]||0].p)});
 
@@ -1556,7 +1579,8 @@ setInterval(()=>{
 $('#status').textContent='Guardado en este móvil · funciona sin internet';
 loadWx();setInterval(()=>loadWx(),10*60e3);addEventListener('online',()=>loadWx());document.addEventListener('visibilitychange',()=>{if(!document.hidden){loadWx();try{checkTimer();checkDates()}catch(e){}}});
 setTimeout(()=>{try{checkDates()}catch(e){}},2500);
-document.addEventListener('pointerdown',()=>{if(alc().on)audio()},{passive:true});
+$('#evAl').innerHTML=alPick('date');
+document.addEventListener('pointerdown',()=>audio(),{passive:true,once:true});
 if(!importFromHash()){if(!S.cfg)setupSheet(true);else if(/abrir=secretario/.test(location.search))claudeSheet()}
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
