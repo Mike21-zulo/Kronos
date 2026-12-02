@@ -1212,24 +1212,22 @@ function wxSheet(){
 /* ---------- explorar rutas (OpenStreetMap vía Overpass, gratis) ---------- */
 let RT=null,rtBusy=false,rtErr='',rtChip='top',rtQ='',rtSel=null;
 try{RT=JSON.parse(localStorage.getItem('kronos-routes')||'null')}catch(e){}
-const OVP=['https://overpass-api.de/api/interpreter','https://overpass.private.coffee/api/interpreter','https://overpass.kumi.systems/api/interpreter'];
+const OVP=['https://maps.mail.ru/osm/tools/overpass/api/interpreter','https://overpass-api.de/api/interpreter','https://overpass.private.coffee/api/interpreter','https://overpass.kumi.systems/api/interpreter'];
 const rtCenter=()=>myLoc()||ARR;
 async function loadRoutes(force){
   const c=rtCenter();
   if(!force&&RT&&RT.at>Date.now()-7*864e5&&kmTo(RT,c)<3)return;
   if(rtBusy)return;if(!navigator.onLine){rtErr='Sin internet. Conéctate para buscar rutas.';if(view==='move')renderMove();return}
   rtBusy=true;rtErr='';if(view==='move')renderMove();
-  const q=`[out:json][timeout:40];relation(around:15000,${c.lat},${c.lon})[type=route][route~"^(hiking|foot|walking|bicycle|mtb)$"];out tags center;`;
-  let ok=false;
-  for(const u of OVP){
-    try{const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),45000);
-      const r=await fetch(u,{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'},signal:ctl.signal});clearTimeout(tm);
-      if(!r.ok)continue;const j=await r.json();
-      RT={lat:c.lat,lon:c.lon,at:Date.now(),els:j.elements.filter(e=>e.tags&&(e.tags.name||e.tags.ref)&&e.center).map(e=>({id:e.id,t:e.tags,c:[+e.center.lat.toFixed(5),+e.center.lon.toFixed(5)]}))};
-      try{localStorage.setItem('kronos-routes',JSON.stringify(RT))}catch(e){}
-      ok=true;break;
-    }catch(e){}
-  }
+  const q=`[out:json][timeout:45];relation(around:15000,${c.lat},${c.lon})[type=route][route~"^(hiking|foot|walking|bicycle|mtb)$"];out tags center;`;
+  let ok=false;const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),50000);
+  try{
+    const j=await Promise.any(OVP.map(u=>fetch(u+'?data='+encodeURIComponent(q),{signal:ctl.signal}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{if(!j||!Array.isArray(j.elements))throw 0;return j})));
+    RT={lat:c.lat,lon:c.lon,at:Date.now(),els:j.elements.filter(e=>e.tags&&(e.tags.name||e.tags.ref)&&e.center).map(e=>({id:e.id,t:e.tags,c:[+e.center.lat.toFixed(5),+e.center.lon.toFixed(5)]}))};
+    try{localStorage.setItem('kronos-routes',JSON.stringify(RT))}catch(e){}
+    ok=true;
+  }catch(e){}
+  clearTimeout(tm);ctl.abort();
   rtBusy=false;if(!ok)rtErr='No he podido cargar las rutas ahora (el servidor de mapas va lento). Prueba en un rato.';
   if(view==='move')renderMove();
 }
