@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Eguna</title>
+<title>Kronos</title>
 <meta name="description" content="Organiza tu día: plan con cuenta atrás, exámenes, calendario, ejercicio y un secretario que entiende frases sencillas. Funciona sin conexión.">
 <meta name="theme-color" content="#2340ff">
 <link rel="manifest" href="manifest.webmanifest">
@@ -338,7 +338,7 @@ let S=JSON.parse(JSON.stringify(DEF));
 let saveT=null,view='hoy',moveTab='bici',calM=null,calSel=null;
 
 function save(){clearTimeout(saveT);saveT=setTimeout(saveNow,400)}
-function saveNow(){clearTimeout(saveT);try{localStorage.setItem('eguna',JSON.stringify(S))}catch(e){const st=$('#status');if(st)st.textContent='No se ha podido guardar (¿memoria llena o modo incógnito?).'}}
+function saveNow(){clearTimeout(saveT);try{localStorage.setItem('kronos',JSON.stringify(S))}catch(e){const st=$('#status');if(st)st.textContent='No se ha podido guardar (¿memoria llena o modo incógnito?).'}}
 addEventListener('pagehide',()=>saveNow());document.addEventListener('visibilitychange',()=>{if(document.hidden)saveNow()});
 function migrate(o){
   if(!o||!o.exams)return S;
@@ -554,7 +554,7 @@ function renderExams(){
   const exD=Object.fromEntries(S.exams.map(e=>[e.date,e.name]));
   let s='';for(let i=0;i<15;i++){const d=new Date(base);d.setDate(d.getDate()+i);const k=key(d);s+=`<div class="dd ${i===0?'today':''} ${exD[k]?'ex':''}" title="${esc(exD[k]||'')}">${d.getDate()}</div>`}
   $('#strip').innerHTML=s;const e14=new Date(base);e14.setDate(e14.getDate()+14);$('#l1').textContent=e14.getDate()+' '+MESES[e14.getMonth()].slice(0,3);
-  if(!S.exams.length){$('#exams').innerHTML=`<div class="card" style="margin-top:12px"><h4 style="font-size:18px;margin-bottom:6px">Aún no tienes exámenes</h4><p class="note" style="font-size:14px;margin:0 0 12px">Añádelos con su fecha y Eguna te reparte el estudio en el plan de cada día. También puedes decírselo al secretario: «examen de Física el 9 de diciembre».</p><button class="b-blue" style="width:100%" data-exedit="">Añadir examen</button></div>`;return}
+  if(!S.exams.length){$('#exams').innerHTML=`<div class="card" style="margin-top:12px"><h4 style="font-size:18px;margin-bottom:6px">Aún no tienes exámenes</h4><p class="note" style="font-size:14px;margin:0 0 12px">Añádelos con su fecha y Kronos te reparte el estudio en el plan de cada día. También puedes decírselo al secretario: «examen de Física el 9 de diciembre».</p><button class="b-blue" style="width:100%" data-exedit="">Añadir examen</button></div>`;return}
   $('#exams').innerHTML=S.exams.map((e,ei)=>{
     const dl=daysTo(e.date),dn=e.temas.filter(t=>t[1]).length,pc=e.temas.length?dn/e.temas.length*100:0,d=new Date(e.date+'T00:00:00');
     return `<div class="exam"><div class="hd"><div><h3 style="font-size:22px">${esc(e.name)}</h3><div class="note">${e.sub?esc(e.sub)+' · ':''}${DIAS[d.getDay()]} ${d.getDate()} de ${MESES[d.getMonth()]}</div></div><div style="text-align:right"><div class="big">${dl<0?'✓':dl}</div><div class="note">${dl<0?'hecho':dl===1?'día':'días'}</div></div></div><button class="exedit" data-exedit="${ei}">Cambiar fecha o nombre</button>
@@ -992,7 +992,7 @@ function ask(q){
 function setupSheet(first){
   const C=cfg();
   const sp=[['bici','Bici'],['caminar','Caminar'],['correr','Correr'],['rutina','Rutina en casa']];
-  sheet(`${first?`<div class="welcome"><h3>Kaixo! Esto es Eguna</h3><p>Tu día organizado en un plan que se adapta a ti. Cuéntame cuatro cosas y listo. Todo se guarda solo en este móvil.</p></div>`:'<h3>Ajustes</h3>'}
+  sheet(`${first?`<div class="welcome"><h3>Kaixo! Esto es Kronos</h3><p>Tu día organizado en un plan que se adapta a ti. Cuéntame cuatro cosas y listo. Todo se guarda solo en este móvil.</p></div>`:'<h3>Ajustes</h3>'}
   <form id="cf">
    <div class="fg"><label for="cn">¿Cómo te llamas?</label><input id="cn" value="${esc(C.name)}" placeholder="Tu nombre" autocomplete="given-name"></div>
    <div class="setsec">Entre semana</div>
@@ -1006,13 +1006,13 @@ function setupSheet(first){
    ${first?'<p class="note" style="text-align:center">Luego podrás añadir tus exámenes en la pestaña Exámenes o diciéndoselo al secretario.</p>':''}
   </form>
   ${first?'':`<div class="setsec">Tenerla en el móvil</div>
-  <div class="card"><b>Android (Chrome)</b><ol style="margin:8px 0 0;padding-left:20px"><li>Abre la web de Eguna en Chrome.</li><li>Toca el menú ⋮ de arriba a la derecha.</li><li>Elige «Instalar aplicación» (o «Añadir a pantalla de inicio»).</li></ol><p class="note" style="margin-bottom:0">Queda un icono como cualquier app y funciona sin internet.</p>${installEvt?'<button class="b-blue" style="width:100%;margin-top:10px" id="doInstall">Instalar ahora</button>':''}</div>
+  <div class="card"><b>Android (Chrome)</b><ol style="margin:8px 0 0;padding-left:20px"><li>Abre la web de Kronos en Chrome.</li><li>Toca el menú ⋮ de arriba a la derecha.</li><li>Elige «Instalar aplicación» (o «Añadir a pantalla de inicio»).</li></ol><p class="note" style="margin-bottom:0">Queda un icono como cualquier app y funciona sin internet.</p>${installEvt?'<button class="b-blue" style="width:100%;margin-top:10px" id="doInstall">Instalar ahora</button>':''}</div>
   <div class="card"><b>iPhone (Safari)</b><p style="margin:6px 0 0">Botón Compartir y luego «Añadir a pantalla de inicio».</p></div>
   <div class="setsec">Tus datos</div>
   <p class="note" style="margin-top:0">Todo se guarda solo en este móvil, nadie más lo ve. Haz una copia de vez en cuando por si cambias de móvil o borras datos del navegador.</p>
   <div class="row2"><button id="exp">Guardar copia</button><button id="imp">Recuperar copia</button></div><input type="file" id="impf" accept="application/json,.json" hidden>
   <div class="row2"><button class="danger" id="wipe">Borrar todo y empezar de cero</button></div>
-  <p class="credit" style="margin-top:14px">Eguna · ilustraciones de ejercicios: Everkinetic (CC BY-SA 4.0) · mapas: Google Maps y © OpenStreetMap (ODbL).</p>`}`,el=>{
+  <p class="credit" style="margin-top:14px">Kronos · ilustraciones de ejercicios: Everkinetic (CC BY-SA 4.0) · mapas: Google Maps y © OpenStreetMap (ODbL).</p>`}`,el=>{
     let spv=C.sport;
     el.querySelector('#csp').onclick=e=>{const b=e.target.closest('[data-sp]');if(!b)return;spv=b.dataset.sp;el.querySelectorAll('#csp button').forEach(x=>x.setAttribute('aria-pressed',x===b))};
     el.querySelector('#cf').onsubmit=e=>{e.preventDefault();const v=id=>{const x=el.querySelector('#'+id).value;return /^\d\d:\d\d$/.test(x)?x:null};
@@ -1022,9 +1022,9 @@ function setupSheet(first){
       saveNow();closeSheet();render();if(first)toast('¡Listo! Toca el botón Secretario si quieres apuntar algo.');};
     if(first)return;
     const di=el.querySelector('#doInstall');if(di)di.onclick=async()=>{installEvt.prompt();try{await installEvt.userChoice}catch(e){}installEvt=null;closeSheet()};
-    el.querySelector('#exp').onclick=()=>{saveNow();const blob=new Blob([JSON.stringify(S)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='eguna-copia-'+todayKey()+'.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)};
+    el.querySelector('#exp').onclick=()=>{saveNow();const blob=new Blob([JSON.stringify(S)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='kronos-copia-'+todayKey()+'.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)};
     el.querySelector('#imp').onclick=()=>el.querySelector('#impf').click();
-    el.querySelector('#impf').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const o=JSON.parse(await f.text());if(!o||!o.exams)throw 0;S=migrate(o);saveNow();closeSheet();render();toast('Copia recuperada.')}catch(err){toast('Ese archivo no es una copia de Eguna.')}};
+    el.querySelector('#impf').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const o=JSON.parse(await f.text());if(!o||!o.exams)throw 0;S=migrate(o);saveNow();closeSheet();render();toast('Copia recuperada.')}catch(err){toast('Ese archivo no es una copia de Kronos.')}};
     el.querySelector('#wipe').onclick=()=>{const b=el.querySelector('#wipe');if(b.dataset.sure){S=JSON.parse(JSON.stringify(DEF));saveNow();closeSheet();render();setupSheet(true)}else{b.dataset.sure=1;b.textContent='Toca otra vez para borrarlo todo'}};
   });
 }
@@ -1096,7 +1096,7 @@ document.addEventListener('submit',e=>{const f=e.target;
 const ro=new ResizeObserver(()=>{topo();drawRoute(today());if(view==='move'&&moveTab!=='casa'&&(mapSvg||!navigator.onLine))drawMap(ROUTES[moveTab][mapSel[moveTab]||0].p)});
 
 /* ---------- arranque ---------- */
-try{const l=JSON.parse(localStorage.getItem('eguna')||'null');if(l)S=migrate(l)}catch(e){}
+try{const l=JSON.parse(localStorage.getItem('kronos')||'null');if(l)S=migrate(l)}catch(e){}
 $('#evD').value=todayKey();
 render();ro.observe($('#hero'));ro.observe($('main'));
 let lastMin=Math.floor(nowMin()),lastDay=todayKey();
