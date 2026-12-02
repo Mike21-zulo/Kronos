@@ -558,7 +558,7 @@ function streak(){let k=0;const d=nowD();if(!S.carnet[key(d)])d.setDate(d.getDat
 function mstreak(){let k=0;const d=nowD();if(!S.moves[key(d)])d.setDate(d.getDate()-1);while(S.moves[key(d)]){k++;d.setDate(d.getDate()-1)}return k}
 const isApp=()=>matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: minimal-ui)').matches||navigator.standalone===true;
 const STEPS='<ol class="steps"><li>Entra en <b>Chrome</b> y abre Kronos.</li><li>Dale a los <b>3 puntos ⋮</b> de arriba a la derecha.</li><li>Baja y dale a <b>«Instalar»</b> (o «Añadir a pantalla de inicio») y luego a <b>«Crear acceso directo»</b> o «Instalar».</li></ol>';
-const SITE='https://mike21-zulo.github.io/Kronos/',APK='https://github.com/Mike21-zulo/Kronos/releases/latest/download/Kronos.apk',HAS_APK=false;
+const SITE='https://mike21-zulo.github.io/Kronos/',APK='https://github.com/Mike21-zulo/Kronos/releases/latest/download/Kronos.apk',HAS_APK=true;
 const isIOS=()=>/iphone|ipad|ipod/i.test(navigator.userAgent),isAndroid=()=>/android/i.test(navigator.userAgent);
 function instBox(){
   if(isApp())return '<p class="note" style="margin:6px 0 0">Ya la tienes instalada. 👍</p>';
