@@ -40,12 +40,13 @@ a{color:var(--blue)}
 .hero{position:relative;background:var(--blue);color:#fff;margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 18px);padding-bottom:42px;overflow:hidden}
 .hero>svg.topo{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .hero .wrap{position:relative}
+body.nothoy #now,body.nothoy #route,body.nothoy #status{display:none}body.nothoy .hero{padding-bottom:30px}
 .top{display:flex;justify-content:space-between;align-items:center;gap:12px}
 .top h1{font-size:28px;font-weight:800}
 .top .sub{opacity:.85;font-size:14px}
 .iconbtn{width:44px;padding:0;display:grid;place-items:center;background:rgba(255,255,255,.14);color:#fff;border-radius:50%}
 .week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:16px}
-.wd{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0 8px;border-radius:14px;font-size:12px;color:rgba(255,255,255,.8)}
+.wd{cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0 8px;border-radius:14px;font-size:12px;color:rgba(255,255,255,.8)}
 .wd b{font:700 16px Archivo;color:#fff}
 .wd i{width:6px;height:6px;border-radius:50%;background:transparent}
 .wd.on i{background:var(--lime)}.wd.ex i{background:#ff8a80}
@@ -527,7 +528,7 @@ function renderHero(){
   const mon=new Date(d);mon.setDate(d.getDate()-((dow+6)%7));let w='';
   const exD=new Set(S.exams.map(e=>e.date));
   for(let i=0;i<7;i++){const x=new Date(mon);x.setDate(mon.getDate()+i);const k=key(x);const dd=S.days[k];const on=dd&&dd.blocks.some(b=>b.st==='done');
-    w+=`<div class="wd ${k===todayKey()?'today':''} ${exD.has(k)?'ex':on?'on':''}">${DL[i]}<b>${x.getDate()}</b><i></i></div>`}
+    w+=`<div role="button" tabindex="0" data-wday="${k}" class="wd ${k===todayKey()?'today':''} ${exD.has(k)?'ex':on?'on':''}">${DL[i]}<b>${x.getDate()}</b><i></i></div>`}
   $('#week').innerHTML=w;
   // ahora
   const c=current(day);let html='';const exNow=S.exams.find(e=>daysTo(e.date)===0);
@@ -582,11 +583,14 @@ function drawRoute(day){
 function streak(){let k=0;const d=nowD();if(!S.carnet[key(d)])d.setDate(d.getDate()-1);while(S.carnet[key(d)]){k++;d.setDate(d.getDate()-1)}return k}
 function mstreak(){let k=0;const d=nowD();if(!S.moves[key(d)])d.setDate(d.getDate()-1);while(S.moves[key(d)]){k++;d.setDate(d.getDate()-1)}return k}
 const isApp=()=>matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: minimal-ui)').matches||navigator.standalone===true;
+const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}},lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+if(isApp())lsSet('kronos-installed','1');
+const installed=()=>isApp()||lsGet('kronos-installed')==='1';
 const STEPS='<ol class="steps"><li>Entra en <b>Chrome</b> y abre Kronos.</li><li>Dale a los <b>3 puntos ⋮</b> de arriba a la derecha.</li><li>Baja y dale a <b>«Instalar»</b> (o «Añadir a pantalla de inicio») y luego a <b>«Crear acceso directo»</b> o «Instalar».</li></ol>';
 const SITE='https://mike21-zulo.github.io/Kronos/',APK='https://github.com/Mike21-zulo/Kronos/releases/latest/download/Kronos.apk',HAS_APK=true;
 const isIOS=()=>/iphone|ipad|ipod/i.test(navigator.userAgent),isAndroid=()=>/android/i.test(navigator.userAgent);
 function instBox(){
-  if(isApp())return '<p class="note" style="margin:6px 0 0">Ya la tienes instalada. 👍</p>';
+  if(installed()&&!installEvt)return '<p class="note" style="margin:6px 0 0">Ya la tienes instalada. 👍</p>';
   if(isIOS())return '<ol class="steps"><li>Ábrela en <b>Safari</b>.</li><li>Toca el botón <b>Compartir</b>.</li><li>Elige <b>«Añadir a pantalla de inicio»</b>.</li></ol>';
   let h='';
   if(installEvt)h+='<button class="b-blue bigi" data-install="1">📲 Instalar Kronos</button><p class="note" style="margin:6px 0 0">Te preguntará si quieres instalarla: dale a «Instalar» y listo.</p>';
@@ -602,7 +606,7 @@ async function shareKronos(){const d={title:'Kronos',text:'Mira Kronos, la app c
 function renderInstall(){
   const el=$('#installTip');if(!el)return;let off=0;try{off=+localStorage.getItem('kronos-noinstall')||0}catch(e){}
   if(/instalar=1/.test(location.search))off=0;
-  if(isApp()||off>Date.now()||!S.cfg){el.innerHTML='';return}
+  if(installed()||off>Date.now()||!S.cfg){el.innerHTML='';return}
   el.innerHTML=`<div class="card install"><div class="ih"><b>Instala Kronos en tu móvil</b><button class="x" id="noInstall" aria-label="Ocultar">✕</button></div><div data-instbox>${instBox()}</div></div>`;
 }
 function renderTiles(){
@@ -647,6 +651,19 @@ function renderCal(){
    (its.length?its.map(i=>`<div class="li"><i class="dot" style="background:${col(i.k)}"></i><span>${esc(i.t)}</span>${i.ev?`<button class="x" data-delev="${esc(i.id)}" aria-label="Borrar">✕</button>`:''}</div>`).join(''):'<p class="note" style="margin:8px 0 0">Nada apuntado este día.</p>');
   renderTodos('#todosCal');renderTodos('#shopCal','shop');
 }
+function dayPlanSheet(k){
+  if(k===todayKey()){closeSheet();setView('hoy');$('#plan').scrollIntoView({behavior:'smooth'});return}
+  const dt=new Date(k+'T00:00:00'),past=k<todayKey();let day=S.days[k];
+  if(!day&&!past){const ex=JSON.stringify(S.extra||{});day=genDay(dt);S.extra=JSON.parse(ex)}
+  const its=allItems().filter(i=>i.date===k);
+  const rows=!day?'<p class="note">Ese día no usaste Kronos.</p>':sorted(day).filter(b=>past?b.st==='done':b.st==='todo'&&!b.over||b.over).map(b=>{const s0=past?b.at-b.min:b.s;return `<div class="it ${b.over?'over':''}"><div class="t">${b.over?'—':hm(s0)}<small>${b.min} min</small></div><div class="node" style="background:${col(b.k)}">${past?'<svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>':icon(b.k)}</div><div class="body"><div class="tt">${esc(b.t)}${b.fix?'<span class="pill">hora fija</span>':''}</div>${b.d?`<div class="d">${esc(b.d)}</div>`:''}</div></div>`}).join('')||(past?'<p class="note">Ese día no marcaste nada como hecho.</p>':'');
+  sheet(`<h3>${cap(DIAS[dt.getDay()])} ${dt.getDate()} de ${MESES[dt.getMonth()]}</h3>
+  ${its.length?`<div class="card" style="margin-bottom:12px">${its.map(i=>`<div class="li"><span style="width:10px;height:10px;border-radius:50%;background:${col(i.k)};flex:none"></span><span><b>${esc(i.t)}</b></span></div>`).join('')}</div>`:''}
+  <p class="note" style="margin-top:0">${past?'Lo que hiciste ese día:':'Así quedaría el plan. Se ajusta solo cuando llegue el día, según lo que vayas haciendo.'}</p>
+  <div class="tl">${rows}</div>${!past&&day?sleepPreview(day,dt):''}`);
+}
+function sleepPreview(day,dt){const L=day.blocks.filter(b=>b.st==='todo'&&!b.over);let last=BEDm();for(const b of L)last=Math.max(last,b.s+b.min);const t=new Date(dt);t.setDate(t.getDate()+1);const wk=t.getDay()>0&&t.getDay()<6,w=1440+(wk?toMin(cfg().wake):Math.max(toMin(cfg().wake),toMin(cfg().weStart)-45)),sl=w-last;
+  return `<div class="tl"><div class="it sleep"><div class="t">${hm(last)}<small>a dormir</small></div><div class="node" style="background:#11142a"><svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></div><div class="body"><div class="tt">A dormir</div><div class="d">Dormirás ${Math.floor(sl/60)} h${sl%60?' '+Math.round(sl%60)+' min':''} hasta las ${hm(w)}.</div></div></div></div>`}
 function allItems(){return [...S.exams.map(e=>({t:'Examen de '+e.name,date:e.date,k:'estudio'})),...S.events.map(e=>({t:e.t,date:e.date,k:e.k,ev:1,id:e.id}))]}
 function renderTodos(sel,L){
   L=L||'todos';const el=$(sel);if(!el)return;const shop=L==='shop';
@@ -1142,7 +1159,7 @@ function ask(q){
 function setupSheet(first){
   const C=cfg();
   const sp=[['bici','Bici'],['caminar','Caminar'],['correr','Correr'],['rutina','Rutina en casa']];
-  sheet(`${first?`<div class="welcome"><h3>Kaixo! Esto es Kronos</h3><p>Tu día organizado en un plan que se adapta a ti. Cuéntame cuatro cosas y listo. Todo se guarda solo en este móvil.</p></div>${isApp()?'':`<div class="card install"><b>Para tenerla como app</b><div data-instbox>${instBox()}</div></div>`}`:'<h3>Ajustes</h3>'}
+  sheet(`${first?`<div class="welcome"><h3>Kaixo! Esto es Kronos</h3><p>Tu día organizado en un plan que se adapta a ti. Cuéntame cuatro cosas y listo. Todo se guarda solo en este móvil.</p></div>${installed()?'':`<div class="card install"><b>Para tenerla como app</b><div data-instbox>${instBox()}</div></div>`}`:'<h3>Ajustes</h3>'}
   <form id="cf">
    <div class="fg"><label for="cn">¿Cómo te llamas?</label><input id="cn" value="${esc(C.name)}" placeholder="Tu nombre" autocomplete="given-name"></div>
    <div class="fg"><label for="chome">¿Dónde vives? (para el tiempo y las rutas)</label><input id="chome" value="${esc(C.home?C.home.name:'')}" placeholder="Tu pueblo o ciudad" autocomplete="address-level2"></div>
@@ -1186,8 +1203,8 @@ function toast(t,undo){document.querySelectorAll('.toast').forEach(x=>x.remove()
   if(undo){const b=document.createElement('button');b.textContent='Deshacer';b.className='tundo';b.onclick=()=>{d.remove();undo()};d.appendChild(b)}
   document.body.appendChild(d);setTimeout(()=>d.remove(),undo?7000:3500)}
 let installEvt=null;
-addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;renderInstall();fillInstall()});
-addEventListener('appinstalled',()=>{installEvt=null;renderInstall();fillInstall();toast('¡Kronos instalada! Ya la tienes en el móvil.')});
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;if(!isApp())lsSet('kronos-installed','0');renderInstall();fillInstall()});
+addEventListener('appinstalled',()=>{installEvt=null;lsSet('kronos-installed','1');renderInstall();fillInstall();toast('¡Kronos instalada! Ya la tienes en el móvil.')});
 /* enlace con datos: #datos=<base64> carga exámenes, pendientes, etc. */
 function importFromHash(){
   const m=location.hash.match(/^#datos=(.+)$/);if(!m)return false;
@@ -1380,7 +1397,7 @@ async function drawExplore(list,sel){
 }
 
 /* ---------- eventos ---------- */
-function setView(v){view=v;if(v==='move'){const L=myLoc();if(L&&!(L.at>Date.now()-5*60e3))locate(()=>{if(view==='move')renderMove()},true)}document.querySelectorAll('.tabs [data-v]').forEach(t=>t.setAttribute('aria-current',t.dataset.v===v));document.querySelectorAll('main section').forEach(s=>s.hidden=s.id!=='v-'+v);render();window.scrollTo(0,v==='hoy'?0:$('main').offsetTop-8)}
+function setView(v){view=v;if(v==='move'){const L=myLoc();if(L&&!(L.at>Date.now()-5*60e3))locate(()=>{if(view==='move')renderMove()},true)}document.querySelectorAll('.tabs [data-v]').forEach(t=>t.setAttribute('aria-current',t.dataset.v===v));document.querySelectorAll('main section').forEach(s=>s.hidden=s.id!=='v-'+v);document.body.classList.toggle('nothoy',v!=='hoy');render();window.scrollTo(0,v==='hoy'?0:$('main').offsetTop-8)}
 document.addEventListener('click',e=>{
   const t=e.target;
   const a=t.closest('[data-a]');if(a){act(a.dataset.id,a.dataset.a);return}
@@ -1402,6 +1419,7 @@ document.addEventListener('click',e=>{
   if(t.closest('[data-rtretry]')){e.preventDefault();renderMove();return}
   const rt=t.closest('[data-rt]');if(rt&&!t.closest('a')){rtSel=+rt.dataset.rt;renderMove();$('#map').scrollIntoView({behavior:'smooth',block:'center'});return}
   if(t.closest('[data-loc]')){const bt=t.closest('[data-loc]');bt.textContent='Buscando…';locate(()=>{if(view==='move'){rtSel=null;renderMove()}});setTimeout(()=>{if(bt.isConnected)bt.textContent='Usar mi ubicación'},16000);return}
+  const wd=t.closest('[data-wday]');if(wd){dayPlanSheet(wd.dataset.wday);return}
   if(t.closest('#noInstall')){try{localStorage.setItem('kronos-noinstall',String(Date.now()+14*864e5))}catch(e){}renderInstall();return}
   if(t.closest('[data-install]')){doInstall();return}
   if(t.closest('[data-share]')){shareKronos();return}
