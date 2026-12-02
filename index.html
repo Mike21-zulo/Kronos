@@ -221,7 +221,8 @@ main{padding-bottom:72px}
 .hr small{font-size:12px;color:var(--mut)}.hr .pp{color:#2b7fd9;font-weight:600}.hr .wxi{width:22px;height:22px}
 .steps{margin:8px 0 0;padding-left:22px;font-size:14.5px}.steps li{margin:4px 0}
 .install{border-left:6px solid var(--lime);margin-top:14px}.install .ih{display:flex;justify-content:space-between;align-items:center;gap:8px}.install .x{background:none;color:var(--mut);min-height:34px;padding:0 8px}
-.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(150px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:14px;z-index:60;font-size:14px;max-width:calc(100vw - 32px)}
+.tundo{flex:none;white-space:nowrap;min-height:34px;margin-left:12px;padding:0 12px;background:var(--lime);color:var(--onlime);font-weight:700;font-size:14px}
+.toast{display:flex;align-items:center;gap:4px;width:max-content;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(150px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:14px;z-index:60;font-size:14px;max-width:calc(100vw - 32px)}
 </style>
 </head>
 <body>
@@ -446,23 +447,29 @@ const startOf=b=>b.st==='run'?b.runAt:b.st==='todo'?b.s:(b.at-b.min);
 const current=day=>day.blocks.find(b=>b.st==='run')||sorted(day).find(b=>b.st==='todo');
 
 /* acciones */
+function snap(){const k=todayKey();return JSON.stringify({k,day:S.days[k],exams:S.exams,carnet:S.carnet,moves:S.moves})}
+function restore(j){const o=JSON.parse(j);S.days[o.k]=o.day;S.exams=o.exams;S.carnet=o.carnet;S.moves=o.moves;saveNow();render()}
 function act(id,a,extra){
   const day=today(),b=day.blocks.find(x=>x.id===id);if(!b)return;const n=Math.floor(nowMin());
+  const before=(a==='done'||a==='skip'||a==='start')?snap():null;
   if(a==='start'){for(const o of day.blocks)if(o.st==='run'&&o!==b)finish(o,n);b.st='run';b.runAt=n;reflow(day,n)}
   else if(a==='done'){finish(b,n);reflow(day,n)}
   else if(a==='skip'){b.st='skip';b.at=n;b.min0=b.min;reflow(day,n)}
-  else if(a==='undo'){b.st='todo';delete b.at;delete b.runAt;if(b.min0)b.min=b.min0;reflow(day,n)}
+  else if(a==='undo'){if(b.st==='done'&&b.fx){const f=b.fx;if(f.ex){const e=S.exams.find(x=>x.id===f.ex);if(e)e.min=Math.max(0,e.min-f.exMin)}if(f.carnet){const k=todayKey();S.carnet[k]=Math.max(0,(S.carnet[k]||0)-f.carnet)}if(f.move)delete S.moves[todayKey()];if(f.min)b.min=f.min;delete b.fx}b.st='todo';delete b.at;delete b.runAt;if(b.min0)b.min=b.min0;reflow(day,n)}
   else if(a==='more'){b.min+=extra||10;reflow(day,n)}
   else if(a==='indoor'){b.act='rutina';b.t='Rutina en casa';b.d='Hoy llueve: 8 ejercicios con dibujos, unos 20 min.';b.min=20;b.user=1;reflow(day,n)}
   else if(a==='later'){const L=sorted(day).filter(x=>x.st==='todo'&&!x.fix);const i=L.indexOf(b);if(i>=0&&i<L.length-1){const nx=L[i+1];day.blocks.splice(day.blocks.indexOf(b),1);day.blocks.splice(day.blocks.indexOf(nx)+1,0,b)}reflow(day,n)}
   save();render();
+  if(before)toast(a==='done'?'«'+b.t+'» hecho':a==='skip'?'«'+b.t+'» saltado':'Empezado: '+b.t,()=>restore(before));
 }
 function finish(b,n){
+  const fx={min:b.min};
   if(b.st==='run'){b.min=Math.max(1,Math.round(n-b.runAt))}
-  b.st='done';b.at=b.st==='run'?n:n;
-  if(b.k==='estudio'&&b.ex){const e=S.exams.find(x=>x.id===b.ex);if(e)e.min+=b.min}
-  if(b.k==='carnet'){const k=todayKey();S.carnet[k]=(S.carnet[k]||0)+2}
-  if(b.k==='mover'){S.moves[todayKey()]=1}
+  b.st='done';b.at=n;
+  if(b.k==='estudio'&&b.ex){const e=S.exams.find(x=>x.id===b.ex);if(e){e.min+=b.min;fx.ex=b.ex;fx.exMin=b.min}}
+  if(b.k==='carnet'){const k=todayKey();S.carnet[k]=(S.carnet[k]||0)+2;fx.carnet=2}
+  if(b.k==='mover'){if(!S.moves[todayKey()])fx.move=1;S.moves[todayKey()]=1}
+  b.fx=fx;
 }
 function lateBy(day){const c=current(day);if(!c||c.st==='run')return 0;return Math.floor(nowMin()-c.s)}
 
@@ -669,7 +676,7 @@ function editSheet(id){
   const v=b||{t:'',k:'estudio',min:30,d:'',s:Math.max(n,toMin(day.start)),st:'todo'};
   let k=v.k;
   const st=b&&b.st;
-  const acts=!b?'':st==='todo'?`<div class="row2"><button class="b-blue" data-sa="start">Empezar ahora</button><button data-sa="done">Ya lo he hecho</button><button data-sa="later">Más tarde</button><button data-sa="skip">Saltar</button></div>`:st==='run'?`<div class="row2"><button class="b-blue" data-sa="done">Hecho</button><button data-sa="more">+10 min</button><button data-sa="undo">Parar</button></div>`:`<div class="row2"><button data-sa="undo">Deshacer</button></div>`;
+  const acts=!b?'':st==='todo'?`<div class="row2"><button class="b-blue" data-sa="start">Empezar ahora</button><button data-sa="done">Ya lo he hecho</button><button data-sa="later">Más tarde</button><button data-sa="skip">Saltar</button></div>`:st==='run'?`<div class="row2"><button class="b-blue" data-sa="done">Hecho</button><button data-sa="more">+10 min</button><button data-sa="undo">Parar</button></div>`:`<p class="note" style="margin:0 0 6px">${st==='done'?'Marcado como hecho.':'Saltado.'} ¿Ha sido sin querer?</p><div class="row2"><button class="b-blue" data-sa="undo">${st==='done'?'Desmarcar (no lo he hecho)':'Volver a ponerlo en el plan'}</button></div>`;
   sheet(`<h3>${b?'Editar bloque':'Añadir al plan'}</h3>${acts}
   <form id="bf" style="margin-top:14px">
    <div class="fg"><label for="bt">Qué</label><input id="bt" value="${esc(v.t)}" placeholder="Ej.: Física: fasores" required></div>
@@ -1095,7 +1102,9 @@ function setupSheet(first){
   });
 }
 function infoSheet(){setupSheet(false)}
-function toast(t){const d=document.createElement('div');d.className='toast';d.setAttribute('role','status');d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),3500)}
+function toast(t,undo){document.querySelectorAll('.toast').forEach(x=>x.remove());const d=document.createElement('div');d.className='toast';d.setAttribute('role','status');d.textContent=t;
+  if(undo){const b=document.createElement('button');b.textContent='Deshacer';b.className='tundo';b.onclick=()=>{d.remove();undo()};d.appendChild(b)}
+  document.body.appendChild(d);setTimeout(()=>d.remove(),undo?7000:3500)}
 let installEvt=null;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;renderInstall()});
 addEventListener('appinstalled',()=>{installEvt=null;renderInstall()});
