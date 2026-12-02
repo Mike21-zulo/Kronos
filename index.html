@@ -1039,7 +1039,7 @@ function importFromHash(){
   history.replaceState(null,'',location.pathname+location.search);
   if(!o||typeof o!=='object')return false;
   const has=S.cfg||S.exams.length;
-  sheet(`<h3>Cargar datos del enlace</h3><p>Este enlace trae ${[o.cfg&&o.cfg.name?'ajustes de '+esc(o.cfg.name):o.cfg?'ajustes':'',o.exams&&o.exams.length?o.exams.length+' exámenes':'',o.todos&&o.todos.length?o.todos.length+' pendientes':'',o.events&&o.events.length?o.events.length+' fechas':''].filter(Boolean).join(', ')||'datos'}.${has?' Se añadirán a lo que ya tienes.':''}</p><div class="row2"><button class="b-blue" id="hy">Cargar</button><button id="hn">No, gracias</button></div>`,el=>{
+  sheet(`<h3>Cargar datos del enlace</h3><p>Este enlace trae ${[o.cfg&&o.cfg.name?'ajustes de '+esc(o.cfg.name):o.cfg?'ajustes':'',o.exams&&o.exams.length?o.exams.length+(o.exams.length===1?' examen':' exámenes'):'',o.todos&&o.todos.length?o.todos.length+(o.todos.length===1?' pendiente':' pendientes'):'',o.events&&o.events.length?o.events.length+(o.events.length===1?' fecha':' fechas'):''].filter(Boolean).join(', ')||'datos'}.${has?' Se añadirán a lo que ya tienes.':''}</p><div class="row2"><button class="b-blue" id="hy">Cargar</button><button id="hn">No, gracias</button></div>`,el=>{
     el.querySelector('#hn').onclick=()=>{closeSheet();if(!S.cfg)setupSheet(true)};
     el.querySelector('#hy').onclick=()=>{
       if(o.cfg)S.cfg=Object.assign({},CFG0,S.cfg||{},o.cfg);
