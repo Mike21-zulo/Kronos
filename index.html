@@ -95,7 +95,7 @@ a{color:var(--blue)}
 .it.s-done .node,.it.s-skip .node{background:var(--mut)!important}
 .it.s-skip{opacity:.5}
 .it.cur .body{box-shadow:0 0 0 2.5px var(--lime)}
-.it.over .t{color:var(--c-estudio)}
+.it.over .t{color:var(--c-estudio)}.oacts{margin-top:8px}.oacts button{min-height:38px;font-size:14px}.it.sleep{cursor:default}
 .pill{display:inline-block;font-size:11.5px;font-weight:700;border-radius:99px;padding:1px 8px;margin-left:6px;vertical-align:1px;background:var(--card2);color:var(--mut)}
 .pill.run{background:var(--lime);color:var(--onlime)}
 .note{font-size:13px;color:var(--mut)}
@@ -309,7 +309,13 @@ const DL=['L','M','X','J','V','S','D'];
 const MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 const CFG0={name:'',wake:'07:15',clsS:'08:00',clsE:'13:00',free:'14:15',weStart:'09:30',dinner:'20:30',bed:'23:15',carnet:0,sport:'bici'};
 const cfg=()=>Object.assign({},CFG0,S.cfg||{});
-const BEDm=()=>toMin(cfg().bed);
+const BEDm=()=>{const b=toMin(cfg().bed);return b<toMin(cfg().wake)?b+1440:b};
+/* a qué hora te levantas mañana (en minutos desde hoy a las 00:00) */
+const wakeNext=()=>{const t=nowD();t.setDate(t.getDate()+1);const wk=t.getDay()>0&&t.getDay()<6;return 1440+(wk?toMin(cfg().wake):Math.max(toMin(cfg().wake),toMin(cfg().weStart)-45))};
+const noTimer=b=>(b.k==='comida'&&!/^Paseo/.test(b.t))||/^Preparar mañana/.test(b.t);
+const isPrep=b=>/^Preparar mañana/.test(b.t)&&!b.user;
+const runRef=b=>b.pauseAt!=null?b.pauseAt:nowMin();
+const runEnd=b=>b.runAt+b.min+(nowMin()-runRef(b));
 /* puesta de sol aproximada en Euskadi (hora local, mitad de cada mes), menos 25 min de margen */
 const SUN=[17.9,18.5,19.3,20.6,21.2,21.6,21.6,21.1,20.3,19.2,17.9,17.5];
 const DARKm=()=>(sunsetMin()??Math.round(SUN[nowD().getMonth()]*60))-25;
@@ -349,10 +355,14 @@ const gm=(o,d,m)=>({from:PL(o),to:PL(d),m,link:`https://www.google.com/maps/dir/
 const ARR={lat:43.0647,lon:-2.4890};
 const kmTo=(a,b)=>{const r=x=>x*Math.PI/180,dl=r(b.lat-a.lat),dn=r(b.lon-a.lon);const h=Math.sin(dl/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dn/2)**2;return 2*6371*Math.asin(Math.sqrt(h))};
 const myLoc=()=>{const c=cfg();return c.useLoc&&c.loc?c.loc:null};
-const nearArr=()=>{const l=myLoc();return !l||kmTo(l,ARR)<15};
+/* nombre del sitio (OpenStreetMap) y búsqueda de ciudad (Open-Meteo), gratis y sin clave */
+async function placeName(lat,lon){try{const r=await fetch(`https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lon}&format=json&zoom=10&accept-language=es`);const j=await r.json(),a=j.address||{};return a.city||a.town||a.village||a.municipality||a.county||null}catch(e){return null}}
+async function geocode(q){try{const r=await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=1&language=es&format=json`);const j=await r.json(),x=j.results&&j.results[0];return x?{lat:+x.latitude.toFixed(4),lon:+x.longitude.toFixed(4),name:x.name}:null}catch(e){return null}}
+function nameLoc(){const c=cfg();if(!c.loc||c.loc.name!=='tu zona')return Promise.resolve();return placeName(c.loc.lat,c.loc.lon).then(n=>{if(n&&cfg().loc){S.cfg.loc.name=n;saveNow();renderWx()}})}
+const nearArr=()=>{const l=myLoc()||cfg().home;return !l||kmTo(l,ARR)<15};
 function locate(cb,quiet){
   if(!navigator.geolocation){if(!quiet)toast('Este móvil no da la ubicación.');return}
-  navigator.geolocation.getCurrentPosition(p=>{S.cfg=Object.assign(cfg(),{useLoc:1,loc:{lat:+p.coords.latitude.toFixed(4),lon:+p.coords.longitude.toFixed(4),name:'tu zona',at:Date.now()}});saveNow();loadWx(true);if(cb)cb()},
+  navigator.geolocation.getCurrentPosition(p=>{S.cfg=Object.assign(cfg(),{useLoc:1,loc:{lat:+p.coords.latitude.toFixed(4),lon:+p.coords.longitude.toFixed(4),name:'tu zona',at:Date.now()}});saveNow();loadWx(true);nameLoc();if(cb)cb()},
     ()=>{if(!quiet)toast('No he podido saber dónde estás. Mira el permiso de ubicación de Chrome.')},{enableHighAccuracy:true,timeout:15000,maximumAge:3*60e3});
 }
 const rlink=r=>myLoc()&&nearArr()?`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(r.to)}&travelmode=${r.m}`:r.link;
@@ -437,29 +447,40 @@ function genDay(date){
 /* coloca los bloques pendientes a partir de "from"; solo se llama cuando pasa algo */
 function reflow(day,from){
   const st0=toMin(day.start),isToday=day===S.days[todayKey()];
+  for(const b of day.blocks){if(b.nofit&&b.st==='skip'){b.st='todo';delete b.nofit;delete b.auto;delete b.at}delete b.over}
   const run=day.blocks.find(b=>b.st==='run');
   let cur=Math.max(st0,from);
-  if(run)cur=Math.max(cur,run.runAt+run.min);
+  if(run)cur=Math.max(cur,runEnd(run));
   if(isToday)for(const b of day.blocks)if(b.st==='todo'&&b.exp&&cur>st0+75){b.st='skip';b.auto=1;b.at=st0}
-  const Q=[],F=[];
-  for(const b of day.blocks)if(b.st==='todo')(b.fix?F:Q).push(b);
+  /* lo último del día es preparar mañana; todo lo demás tiene que caber antes, para dormir lo que toca */
+  const prep=day.blocks.find(b=>b.st==='todo'&&isPrep(b)),bed=BEDm();
+  const lim0=prep?Math.min(prep.fix?toMin(prep.fix):bed,bed)-(prep.fix?0:prep.min):bed;
+  const Q=[],F=[],left=[];
+  for(const b of day.blocks)if(b.st==='todo'&&b!==prep)(b.fix?F:Q).push(b);
   F.sort((x,y)=>toMin(x.fix)-toMin(y.fix));
+  const need=b=>b.k==='mover'&&OUT(b.act)&&!b.user&&cur+b.min>DARKm()?20:b.k==='ocio'&&!b.user&&!b.ok?Math.min(b.min,Math.max(10,lim0-cur)):b.min;
+  const fits=b=>b.ok||cur+need(b)<=lim0;
   const put=b=>{
     if(b.k==='mover'&&OUT(b.act)&&!b.user&&cur+b.min>DARKm()){b.act='rutina';b.t='Rutina en casa';b.d='Ya no hay luz para salir: 8 ejercicios con dibujos, unos 20 min.';b.min=20}
-    if(b.k==='ocio'&&!b.user&&cur+b.min>BEDm())b.min=Math.max(10,BEDm()-cur);
+    if(b.k==='ocio'&&!b.user&&!b.ok&&cur+b.min>lim0)b.min=Math.max(10,lim0-cur);
     b.s=cur;cur+=b.min;
   };
-  const need=b=>b.k==='mover'&&OUT(b.act)&&!b.user&&cur+b.min>DARKm()?20:b.min;
   for(const f of [...F,null]){
     const lim=f?Math.max(toMin(f.fix),cur):Infinity;
-    let i;while((i=Q.findIndex(b=>cur+need(b)<=lim))>=0)put(Q.splice(i,1)[0]);
-    if(f){cur=lim;put(f)}
+    let i;while((i=Q.findIndex(b=>cur+need(b)<=lim&&fits(b)))>=0)put(Q.splice(i,1)[0]);
+    if(f){if(f.ok||lim+f.min<=lim0){cur=lim;put(f)}else left.push(f)}
+  }
+  left.push(...Q);
+  if(prep){cur=Math.max(cur,lim0);put(prep)}
+  for(const b of left){
+    if(b.user){b.over=1;b.s=cur;cur+=.01}
+    else{b.st='skip';b.auto=1;b.nofit=1;b.at=bed+b.min;b.s=bed}
   }
 }
 function today(){const k=todayKey();if(!S.days[k]){S.days[k]=genDay(nowD());if(nowMin()>toMin(S.days[k].start))reflow(S.days[k],nowMin());save()}const d=S.days[k];if(d.needs){delete d.needs;reflow(d,nowMin());save()}return d}
 const sorted=day=>[...day.blocks].sort((a,b)=>(a.st==='todo'||a.st==='run'?a.s:(a.at-a.min))-(b.st==='todo'||b.st==='run'?b.s:(b.at-b.min)));
 const startOf=b=>b.st==='run'?b.runAt:b.st==='todo'?b.s:(b.at-b.min);
-const current=day=>day.blocks.find(b=>b.st==='run')||sorted(day).find(b=>b.st==='todo');
+const current=day=>day.blocks.find(b=>b.st==='run')||sorted(day).find(b=>b.st==='todo'&&!b.over);
 
 /* acciones */
 function snap(){const k=todayKey();return JSON.stringify({k,day:S.days[k],exams:S.exams,carnet:S.carnet,moves:S.moves})}
@@ -467,11 +488,15 @@ function restore(j){const o=JSON.parse(j);S.days[o.k]=o.day;S.exams=o.exams;S.ca
 function act(id,a,extra){
   const day=today(),b=day.blocks.find(x=>x.id===id);if(!b)return;const n=Math.floor(nowMin());
   const before=(a==='done'||a==='skip'||a==='start')?snap():null;
-  if(a==='start'){for(const o of day.blocks)if(o.st==='run'&&o!==b)finish(o,n);b.st='run';b.runAt=n;reflow(day,n)}
+  if(a==='start'){for(const o of day.blocks)if(o.st==='run'&&o!==b)finish(o,n);b.st='run';b.runAt=nowMin();delete b.pauseAt;reflow(day,n)}
   else if(a==='done'){finish(b,n);reflow(day,n)}
   else if(a==='skip'){b.st='skip';b.at=n;b.min0=b.min;reflow(day,n)}
-  else if(a==='undo'){if(b.st==='done'&&b.fx){const f=b.fx;if(f.ex){const e=S.exams.find(x=>x.id===f.ex);if(e)e.min=Math.max(0,e.min-f.exMin)}if(f.carnet){const k=todayKey();S.carnet[k]=Math.max(0,(S.carnet[k]||0)-f.carnet)}if(f.move)delete S.moves[todayKey()];if(f.min)b.min=f.min;delete b.fx}b.st='todo';delete b.at;delete b.runAt;if(b.min0)b.min=b.min0;reflow(day,n)}
+  else if(a==='undo'){if(b.st==='done'&&b.fx){const f=b.fx;if(f.ex){const e=S.exams.find(x=>x.id===f.ex);if(e)e.min=Math.max(0,e.min-f.exMin)}if(f.carnet){const k=todayKey();S.carnet[k]=Math.max(0,(S.carnet[k]||0)-f.carnet)}if(f.move)delete S.moves[todayKey()];if(f.min)b.min=f.min;delete b.fx}b.st='todo';delete b.at;delete b.runAt;delete b.pauseAt;if(b.min0)b.min=b.min0;reflow(day,n)}
   else if(a==='more'){b.min+=extra||10;reflow(day,n)}
+  else if(a==='pause'){if(b.st==='run'&&b.pauseAt==null)b.pauseAt=nowMin();save();render();return}
+  else if(a==='resume'){if(b.pauseAt!=null){b.runAt+=nowMin()-b.pauseAt;delete b.pauseAt}reflow(day,n)}
+  else if(a==='keep'){b.ok=1;delete b.over;reflow(day,n)}
+  else if(a==='tomorrow'){const t=nowD();t.setDate(t.getDate()+1);const tk=key(t);if(S.days[tk]){const nb=Object.assign({},b,{id:nid(),st:'todo'});delete nb.over;delete nb.ok;S.days[tk].blocks.push(nb);S.days[tk].needs=1}else{S.extra=S.extra||{};(S.extra[tk]=S.extra[tk]||[]).push({k:b.k,t:b.t,d:b.d,min:b.min,fix:b.fix,act:b.act,ex:b.ex})}day.blocks.splice(day.blocks.indexOf(b),1);reflow(day,n);save();render();toast('«'+b.t+'» pasa a mañana.');return}
   else if(a==='indoor'){b.act='rutina';b.t='Rutina en casa';b.d='Hoy llueve: 8 ejercicios con dibujos, unos 20 min.';b.min=20;b.user=1;reflow(day,n)}
   else if(a==='later'){const L=sorted(day).filter(x=>x.st==='todo'&&!x.fix);const i=L.indexOf(b);if(i>=0&&i<L.length-1){const nx=L[i+1];day.blocks.splice(day.blocks.indexOf(b),1);day.blocks.splice(day.blocks.indexOf(nx)+1,0,b)}reflow(day,n)}
   save();render();
@@ -479,7 +504,7 @@ function act(id,a,extra){
 }
 function finish(b,n){
   const fx={min:b.min};
-  if(b.st==='run'){b.min=Math.max(1,Math.round(n-b.runAt))}
+  if(b.st==='run'){b.min=Math.max(1,Math.round(runRef(b)-b.runAt));delete b.pauseAt}
   b.st='done';b.at=n;
   if(b.k==='estudio'&&b.ex){const e=S.exams.find(x=>x.id===b.ex);if(e){e.min+=b.min;fx.ex=b.ex;fx.exMin=b.min}}
   if(b.k==='carnet'){const k=todayKey();S.carnet[k]=(S.carnet[k]||0)+2;fx.carnet=2}
@@ -510,18 +535,18 @@ function renderHero(){
   if(wk&&n<toMin(day.start)&&!(c&&c.st==='run')){
     const cs=toMin(cfg().clsS),ce=toMin(cfg().clsE),hasC=ce>cs,c0=hasC?cs:toMin(cfg().wake),inClass=hasC&&n>=cs&&n<ce,early=n<c0;
     html=`<div class="nowtop"><div class="ring">${ringSvg(early?0:Math.min(1,(n-c0)/Math.max(1,toMin(day.start)-c0)),'#fff')}<div class="rt"><div><b>${esc(day.start)}</b><small>empiezas</small></div></div></div><div><div class="lbl">${early?'Buenos días':'Ahora'}</div><h2>${inClass?'Clase hasta las '+esc(cfg().clsE):early?(hasC?'Ducha y a clase a las '+esc(cfg().clsS):'Buenos días'):'Comer y desconectar'}</h2><div class="det">${exNow?'Hoy tienes el examen de '+esc(exNow.name)+'. Repasa solo el resumen y mucho ánimo.':'Lo primero de la tarde: '+esc(c?c.t:'')}</div></div></div>`;
-  }else if(n>=BEDm()||n<300){
+  }else if(n>=BEDm()&&!(c&&(c.st==='run'||c.ok))||n<300){
     html=`<div class="nowtop"><div class="ring">${ringSvg(1,'var(--lime)')}<div class="rt"><div><b>zzz</b><small>a dormir</small></div></div></div><div><div class="lbl">Ahora</div><h2>A dormir</h2><div class="det">Mañana a las ${esc(cfg().wake)} en pie. Móvil lejos de la cama.</div></div></div>`;
   }else if(!c){
     html=`<div class="nowtop"><div class="ring">${ringSvg(1,'var(--lime)')}<div class="rt"><div><b>✓</b><small>hecho</small></div></div></div><div><div class="lbl">Día completado</div><h2>Has cumplido el plan</h2><div class="det">Lo que queda de día es tuyo.</div></div></div>`;
   }else if(c.st==='run'){
-    const end=c.runAt+c.min,left=end-n,f=(n-c.runAt)/c.min,over=left<0;
-    html=`<div class="nowtop"><div class="ring">${ringSvg(over?1:f,over?'#ff8a80':'var(--lime)')}<div class="rt"><div><b id="cd">${fmtLeft(left)}</b><small>${over?'te pasas':'quedan'}</small></div></div></div><div><div class="lbl">En marcha · termina a las ${hm(end)}</div><h2>${esc(c.t)}</h2><div class="det">${esc(c.d)}</div></div></div>${moverExtra(c)}
-    <div class="acts"><button class="b-lime" data-a="done" data-id="${c.id}">${over?'Terminado':'Hecho'}</button><button class="b-ghost" data-a="more" data-id="${c.id}">+10 min</button></div>`;
+    const ps=c.pauseAt!=null,end=runEnd(c),left=end-n,f=(runRef(c)-c.runAt)/c.min,over=left<0;
+    html=`<div class="nowtop"><div class="ring">${ringSvg(over?1:f,over?'#ff8a80':'var(--lime)')}<div class="rt"><div><b id="cd">${fmtLeft(left)}</b><small>${ps?'en pausa':over?'te pasas':'quedan'}</small></div></div></div><div><div class="lbl">${ps?'En pausa':'En marcha · termina a las '+hm(end)}</div><h2>${esc(c.t)}</h2><div class="det">${esc(c.d)}</div></div></div>${moverExtra(c)}
+    <div class="acts"><button class="b-lime" data-a="done" data-id="${c.id}">${over?'Terminado':'Hecho'}</button>${ps?`<button class="b-ghost" data-a="resume" data-id="${c.id}">▶ Seguir</button>`:`<button class="b-ghost" data-a="pause" data-id="${c.id}">⏸ Pausa</button>`}<button class="b-ghost" data-a="more" data-id="${c.id}">+10 min</button></div>`;
   }else{
     const late=n-c.s;
     html=`<div class="nowtop"><div class="ring">${ringSvg(0,'var(--lime)')}<div class="rt"><div><b>${c.min}</b><small>min</small></div></div></div><div><div class="lbl">${late>=0?'Toca ahora · '+hm(c.s)+'–'+hm(c.s+c.min):'Siguiente · a las '+hm(c.s)}</div><h2>${esc(c.t)}</h2><div class="det">${esc(c.d)}</div></div></div>${moverExtra(c)}
-    <div class="acts"><button class="b-lime" data-a="start" data-id="${c.id}">Empezar</button><button class="b-ghost" data-a="later" data-id="${c.id}">Más tarde</button><button class="b-ghost" data-a="skip" data-id="${c.id}">Saltar</button></div>`;
+    <div class="acts">${noTimer(c)?`<button class="b-lime" data-a="done" data-id="${c.id}">Hecho</button>`:`<button class="b-lime" data-a="start" data-id="${c.id}">Empezar</button>`}<button class="b-ghost" data-a="later" data-id="${c.id}">Más tarde</button><button class="b-ghost" data-a="skip" data-id="${c.id}">Saltar</button></div>`;
   }
   $('#now').innerHTML=html;renderWx();
   drawRoute(day);
@@ -593,9 +618,14 @@ function renderPlan(){
   $('#plan').innerHTML=sorted(day).map(b=>{
     const s=startOf(b),e=s+b.min,isC=b===c;
     const pill=b.st==='run'?'<span class="pill run">en marcha</span>':b.fix&&b.st==='todo'?'<span class="pill">hora fija</span>':'';
-    const over=b.st==='todo'&&e>BEDm();
-    return `<div class="it s-${b.st} ${isC?'cur':''} ${over?'over':''}" data-edit="${b.id}" role="button" tabindex="0"><div class="t">${b.st==='skip'?'—':hm(s)}<small>${b.st==='skip'?(b.auto?'pasó':'saltado'):b.min+' min'}</small></div><div class="node" style="background:${col(b.k)}">${b.st==='done'?'<svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>':icon(b.k)}</div><div class="body"><div class="tt">${esc(b.t)}${pill}</div>${b.d&&(isC||b.st==='todo')?`<div class="d">${esc(b.d)}${over?' · No cabe antes de dormir':''}</div>`:''}${!isC?rainNote(b):''}${b.k==='mover'&&b.act==='rutina'&&b.st!=='done'?`<div class="thumbs">${EX.slice(0,6).map(x=>`<img src="${exImg(x.img)}" alt="">`).join('')}</div>`:''}</div></div>`;
-  }).join('');
+    const over=b.st==='todo'&&b.over;
+    return `<div class="it s-${b.st} ${isC?'cur':''} ${over?'over':''}" data-edit="${b.id}" role="button" tabindex="0"><div class="t">${b.st==='skip'||over?'—':hm(s)}<small>${b.st==='skip'?(b.nofit?'no cabe':b.auto?'pasó':'saltado'):over?'no cabe':b.min+' min'}</small></div><div class="node" style="background:${col(b.k)}">${b.st==='done'?'<svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>':icon(b.k)}</div><div class="body"><div class="tt">${esc(b.t)}${pill}</div>${b.d&&(isC||b.st==='todo')&&!over?`<div class="d">${esc(b.d)}</div>`:''}${b.nofit&&b.st==='skip'?'<div class="d">No cabía antes de dormir.</div>':''}${over?`<div class="d">No cabe antes de dormir.</div><div class="row2 oacts"><button data-a="tomorrow" data-id="${b.id}">Pasar a mañana</button><button data-a="keep" data-id="${b.id}">Hacerlo hoy igual</button></div>`:''}${!isC?rainNote(b):''}${b.k==='mover'&&b.act==='rutina'&&b.st!=='done'?`<div class="thumbs">${EX.slice(0,6).map(x=>`<img src="${exImg(x.img)}" alt="">`).join('')}</div>`:''}</div></div>`;
+  }).join('')+sleepRow(day);
+}
+function sleepRow(day){
+  let last=BEDm();for(const b of day.blocks)if(b.st==='todo'&&!b.over||b.st==='run')last=Math.max(last,(b.st==='run'?runEnd(b):b.s+b.min));
+  const w=wakeNext(),sl=w-Math.max(last,nowMin()),h=Math.floor(sl/60),m=Math.round(sl%60),few=sl<7*60;
+  return `<div class="it sleep ${few?'over':''}"><div class="t">${hm(last)}<small>a dormir</small></div><div class="node" style="background:#11142a"><svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></div><div class="body"><div class="tt">A dormir</div><div class="d">Dormirás ${h} h${m?' '+m+' min':''} hasta las ${hm(w)}.${few?' Es poco: pasa algo a mañana o sáltalo.':''}</div></div></div>`;
 }
 function renderCal(){
   const d=nowD();if(!calM)calM=new Date(d.getFullYear(),d.getMonth(),1);if(!calSel)calSel=todayKey();
@@ -650,6 +680,7 @@ function renderMove(){
   const locBar=!L?`<div class="card locc"><b>Usa tu ubicación</b><p class="note" style="margin:4px 0 10px;font-size:14px">Verás la ruta desde donde estás y, si no vives cerca de Arrasate, rutas de tu zona.</p><button class="b-blue" style="width:100%" data-loc="1">Usar mi ubicación</button></div>`:`<div class="locline"><span>📍 Usando tu ubicación${nearArr()?'':' · estás a '+Math.round(kmTo(L,ARR))+' km de Arrasate'}</span><button data-loc="1">Actualizar</button></div>`;
   if(moveTab==='explorar'){renderExplore(locBar);return}
   if(!nearArr()){
+    const L=myLoc()||cfg().home;
     const Q={bici:[['Vías verdes','vía verde'],['Carriles bici','carril bici']],caminar:[['Rutas a pie','ruta de senderismo'],['Parques','parque']],correr:[['Parques','parque'],['Pistas','pista de atletismo']]}[moveTab];
     const qi=Math.min(mapSel[moveTab]||0,Q.length-1),q=Q[qi][1],d=.08,sw=(L.lat-d).toFixed(3)+','+(L.lon-d*1.4).toFixed(3),ne=(L.lat+d).toFixed(3)+','+(L.lon+d*1.4).toFixed(3);
     $('#move').innerHTML=locBar+`<p class="note" style="margin:0 0 10px">Rutas cerca de ti. Toca un punto del mapa para ver cómo llegar.</p><div class="rchips">${Q.map((x,i)=>`<button data-showroute="${i}" aria-pressed="${i===qi}">${x[0]}</button>`).join('')}</div>
@@ -722,7 +753,7 @@ function editSheet(id){
   const v=b||{t:'',k:'estudio',min:30,d:'',s:Math.max(n,toMin(day.start)),st:'todo'};
   let k=v.k;
   const st=b&&b.st;
-  const acts=!b?'':st==='todo'?`<div class="row2"><button class="b-blue" data-sa="start">Empezar ahora</button><button data-sa="done">Ya lo he hecho</button><button data-sa="later">Más tarde</button><button data-sa="skip">Saltar</button></div>`:st==='run'?`<div class="row2"><button class="b-blue" data-sa="done">Hecho</button><button data-sa="more">+10 min</button><button data-sa="undo">Parar</button></div>`:`<p class="note" style="margin:0 0 6px">${st==='done'?'Marcado como hecho.':'Saltado.'} ¿Ha sido sin querer?</p><div class="row2"><button class="b-blue" data-sa="undo">${st==='done'?'Desmarcar (no lo he hecho)':'Volver a ponerlo en el plan'}</button></div>`;
+  const acts=!b?'':st==='todo'?`<div class="row2">${noTimer(b)?'':'<button class="b-blue" data-sa="start">Empezar ahora</button>'}<button data-sa="done">Ya lo he hecho</button><button data-sa="later">Más tarde</button><button data-sa="skip">Saltar</button></div>`:st==='run'?`<div class="row2"><button class="b-blue" data-sa="done">Hecho</button>${b.pauseAt!=null?'<button data-sa="resume">▶ Seguir</button>':'<button data-sa="pause">⏸ Pausa</button>'}<button data-sa="more">+10 min</button><button data-sa="undo">Parar</button></div>`:`<p class="note" style="margin:0 0 6px">${st==='done'?'Marcado como hecho.':'Saltado.'} ¿Ha sido sin querer?</p><div class="row2"><button class="b-blue" data-sa="undo">${st==='done'?'Desmarcar (no lo he hecho)':'Volver a ponerlo en el plan'}</button></div>`;
   sheet(`<h3>${b?'Editar bloque':'Añadir al plan'}</h3>${acts}
   <form id="bf" style="margin-top:14px">
    <div class="fg"><label for="bt">Qué</label><input id="bt" value="${esc(v.t)}" placeholder="Ej.: Física: fasores" required></div>
@@ -1114,6 +1145,7 @@ function setupSheet(first){
   sheet(`${first?`<div class="welcome"><h3>Kaixo! Esto es Kronos</h3><p>Tu día organizado en un plan que se adapta a ti. Cuéntame cuatro cosas y listo. Todo se guarda solo en este móvil.</p></div>${isApp()?'':`<div class="card install"><b>Para tenerla como app</b><div data-instbox>${instBox()}</div></div>`}`:'<h3>Ajustes</h3>'}
   <form id="cf">
    <div class="fg"><label for="cn">¿Cómo te llamas?</label><input id="cn" value="${esc(C.name)}" placeholder="Tu nombre" autocomplete="given-name"></div>
+   <div class="fg"><label for="chome">¿Dónde vives? (para el tiempo y las rutas)</label><input id="chome" value="${esc(C.home?C.home.name:'')}" placeholder="Tu pueblo o ciudad" autocomplete="address-level2"></div>
    <div class="setsec">Entre semana</div>
    <div class="three"><div class="fg"><label for="cw">Me levanto</label><input type="time" id="cw" value="${esc(C.wake)}"></div><div class="fg"><label for="ca">Clase de</label><input type="time" id="ca" value="${esc(C.clsS)}"></div><div class="fg"><label for="cb">a</label><input type="time" id="cb" value="${esc(C.clsE)}"></div></div>
    <div class="fg"><label for="cl">Libre desde (empieza el plan)</label><input type="time" id="cl" value="${esc(C.free)}"></div>
@@ -1136,7 +1168,9 @@ function setupSheet(first){
     el.querySelector('#csp').onclick=e=>{const b=e.target.closest('[data-sp]');if(!b)return;spv=b.dataset.sp;el.querySelectorAll('#csp button').forEach(x=>x.setAttribute('aria-pressed',x===b))};
     el.querySelector('#cf').onsubmit=e=>{e.preventDefault();const v=id=>{const x=el.querySelector('#'+id).value;return /^\d\d:\d\d$/.test(x)?x:null};
       const old=JSON.stringify(cfg());
-      S.cfg={name:el.querySelector('#cn').value.trim().slice(0,30),wake:v('cw')||C.wake,clsS:v('ca')||C.clsS,clsE:v('cb')||C.clsE,free:v('cl')||C.free,weStart:v('ce')||C.weStart,dinner:v('cc')||C.dinner,bed:v('cd2')||C.bed,sport:spv,carnet:el.querySelector('#ccar').checked?1:0};
+      const hq=el.querySelector('#chome').value.trim(),oldHome=C.home?C.home.name:'';
+      S.cfg=Object.assign({},cfg(),{name:el.querySelector('#cn').value.trim().slice(0,30),wake:v('cw')||C.wake,clsS:v('ca')||C.clsS,clsE:v('cb')||C.clsE,free:v('cl')||C.free,weStart:v('ce')||C.weStart,dinner:v('cc')||C.dinner,bed:v('cd2')||C.bed,sport:spv,carnet:el.querySelector('#ccar').checked?1:0});
+      if(!hq)delete S.cfg.home;else if(hq!==oldHome)geocode(hq).then(g=>{if(g){S.cfg.home=g;saveNow();loadWx(true);toast('El tiempo y las rutas, ahora en '+g.name+'.')}else toast('No encuentro «'+hq+'». Cámbialo en Ajustes.')});
       if(JSON.stringify(cfg())!==old){const k=todayKey(),d=S.days[k];if(d&&!d.blocks.some(b=>b.st!=='todo'))delete S.days[k];else if(d){d.start=(nowD().getDay()%6?S.cfg.free:S.cfg.weStart);const cena=d.blocks.find(b=>b.k==='comida'&&b.t==='Cena'&&b.st==='todo');if(cena)cena.fix=S.cfg.dinner;reflow(d,nowMin())}}
       saveNow();closeSheet();render();if(first)toast('¡Listo! Toca el botón Secretario si quieres apuntar algo.');};
     if(first)return;
@@ -1178,7 +1212,7 @@ function importFromHash(){
 /* ---------- tiempo (Open-Meteo, gratis y sin clave) ---------- */
 const HOME={lat:43.0647,lon:-2.4890,name:'Arrasate'};
 let WX=null;try{WX=JSON.parse(localStorage.getItem('kronos-wx')||'null')}catch(e){}
-const wxLoc=()=>cfg().loc||HOME;
+const wxLoc=()=>(cfg().useLoc&&cfg().loc)||cfg().home||HOME;
 const WXI={sun:'<circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/>',moon:'<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',part:'<path d="M8 4.5v1.2M3.8 8.5H5M5 5.5l.9.9M12 6.2A4 4 0 0 0 4.6 9.5"/><path d="M7 19h10a4 4 0 0 0 .5-8 6 6 0 0 0-11.3 1.6A3.3 3.3 0 0 0 7 19z"/>',cloud:'<path d="M7 18h10a4.5 4.5 0 0 0 .6-9A6.5 6.5 0 0 0 5.4 11 3.6 3.6 0 0 0 7 18z"/>',fog:'<path d="M4 9h16M3 13h18M5 17h14"/>',rain:'<path d="M7 14h10a4.5 4.5 0 0 0 .6-9A6.5 6.5 0 0 0 5.4 7 3.6 3.6 0 0 0 7 14z"/><path d="M8 17l-1 3M12 17l-1 3M16 17l-1 3"/>',snow:'<path d="M7 14h10a4.5 4.5 0 0 0 .6-9A6.5 6.5 0 0 0 5.4 7 3.6 3.6 0 0 0 7 14z"/><path d="M8 18h.01M12 20h.01M16 18h.01"/>',storm:'<path d="M7 14h10a4.5 4.5 0 0 0 .6-9A6.5 6.5 0 0 0 5.4 7 3.6 3.6 0 0 0 7 14z"/><path d="M12 14l-2 4h4l-2 4"/>'};
 function wmo(c,day){
   if(c===0)return [day===0?'moon':'sun','Despejado'];if(c<=2)return [day===0?'moon':'part',c===1?'Casi despejado':'Algunas nubes'];if(c===3)return ['cloud','Nublado'];
@@ -1219,10 +1253,13 @@ function wxSheet(){
   let hrs='';if(WX&&WX.hourly){const h=WX.hourly,now=new Date();const st=key(now)+'T'+pad(now.getHours())+':00';let i=h.time.indexOf(st);if(i<0)i=0;for(let n=0;n<12&&i<h.time.length;n++,i++){const [ic]=wmo(h.weather_code[i],+h.time[i].slice(11,13)>=8&&+h.time[i].slice(11,13)<19?1:0);hrs+=`<div class="hr"><small>${h.time[i].slice(11,16)}</small>${wxIcon(ic)}<b>${Math.round(h.temperature_2m[i])}°</b><small class="pp">${h.precipitation_probability[i]??0}%</small></div>`}}
   const days=WX&&WX.daily?WX.daily.time.map((k,i)=>{const d=dayWx(k),[ic,tx]=wmo(d.code,1);return `<div class="li">${wxIcon(ic)}<span><b>${i===0?'Hoy':i===1?'Mañana':cap(DIAS[new Date(k+'T00:00:00').getDay()])}</b> · ${tx}</span><span style="flex:none">${d.min}–${d.max}° · ${d.p??0}%</span></div>`}).join(''):'';
   sheet(`<h3>El tiempo en ${esc(L.name)}</h3>${WX?`<div class="hours">${hrs}</div><div class="card" style="margin-top:12px">${days}</div><p class="note">El % es la probabilidad de lluvia. Datos de Open-Meteo, se actualizan cada 30 min con internet.</p>`:'<p class="note">Sin datos todavía. Hace falta internet la primera vez.</p>'}
-  <div class="row2"><button id="wxLoc">Usar mi ubicación</button>${cfg().loc?'<button id="wxHome">Volver a Arrasate</button>':''}</div><p class="note" id="wxMsg"></p>`,el=>{
+  ${!cfg().home&&!(cfg().useLoc&&cfg().loc)?'<p class="note">Ahora mismo ves Arrasate porque aún no sé dónde estás. Usa tu ubicación o escribe tu ciudad.</p>':''}
+  <div class="row2"><button id="wxLoc">Usar mi ubicación</button>${cfg().useLoc&&cfg().loc&&cfg().home?`<button id="wxHome">Ver ${esc(cfg().home.name)}</button>`:''}</div>
+  <form id="wxF" style="margin-top:8px;display:flex;gap:8px"><input id="wxQ" placeholder="Otra ciudad (ej.: Bilbao)" style="flex:1;min-width:0" autocomplete="off"><button class="b-blue" style="flex:none;padding:0 22px">Ver</button></form><p class="note" id="wxMsg"></p>`,el=>{
     el.querySelector('#wxLoc').onclick=()=>{const msg=el.querySelector('#wxMsg');if(!navigator.geolocation){msg.textContent='Este navegador no da la ubicación.';return}msg.textContent='Buscando…';
-      navigator.geolocation.getCurrentPosition(p=>{S.cfg=Object.assign(cfg(),{useLoc:1,loc:{lat:+p.coords.latitude.toFixed(4),lon:+p.coords.longitude.toFixed(4),name:'tu zona',at:Date.now()}});saveNow();closeSheet();loadWx(true).then(wxSheet)},()=>{msg.textContent='No he podido saber tu ubicación (¿permiso denegado?).'},{timeout:15000,maximumAge:36e5})};
-    const hb=el.querySelector('#wxHome');if(hb)hb.onclick=()=>{const c=cfg();delete c.loc;delete c.useLoc;S.cfg=c;saveNow();closeSheet();loadWx(true).then(wxSheet)};
+      navigator.geolocation.getCurrentPosition(p=>{S.cfg=Object.assign(cfg(),{useLoc:1,loc:{lat:+p.coords.latitude.toFixed(4),lon:+p.coords.longitude.toFixed(4),name:'tu zona',at:Date.now()}});saveNow();closeSheet();Promise.all([loadWx(true),nameLoc()]).then(wxSheet)},()=>{msg.textContent='No he podido saber tu ubicación (¿permiso denegado?).'},{timeout:15000,maximumAge:36e5})};
+    const hb=el.querySelector('#wxHome');if(hb)hb.onclick=()=>{const c=cfg();delete c.useLoc;S.cfg=c;saveNow();closeSheet();loadWx(true).then(wxSheet)};
+    el.querySelector('#wxF').onsubmit=async e=>{e.preventDefault();const q=el.querySelector('#wxQ').value.trim(),msg=el.querySelector('#wxMsg');if(!q)return;msg.textContent='Buscando…';const g=await geocode(q);if(!g){msg.textContent='No encuentro «'+q+'». Prueba con otro nombre.';return}const c=cfg();c.home=g;delete c.useLoc;S.cfg=c;saveNow();closeSheet();loadWx(true).then(wxSheet)};
   });
 }
 
@@ -1230,7 +1267,7 @@ function wxSheet(){
 let RT=null,rtBusy=false,rtErr='',rtChip='top',rtQ='',rtSel=null;
 try{RT=JSON.parse(localStorage.getItem('kronos-routes')||'null')}catch(e){}
 const OVP=['https://maps.mail.ru/osm/tools/overpass/api/interpreter','https://overpass-api.de/api/interpreter','https://overpass.private.coffee/api/interpreter','https://overpass.kumi.systems/api/interpreter'];
-const rtCenter=()=>myLoc()||ARR;
+const rtCenter=()=>myLoc()||cfg().home||ARR;
 async function loadRoutes(force){
   const c=rtCenter();
   if(!force&&RT&&RT.at>Date.now()-7*864e5&&kmTo(RT,c)<3)return;
@@ -1402,8 +1439,8 @@ let lastMin=Math.floor(nowMin()),lastDay=todayKey();
 setInterval(()=>{
   const m=Math.floor(nowMin());
   if(todayKey()!==lastDay){lastDay=todayKey();render()}
-  else if(m!==lastMin){lastMin=m;renderHero();renderPlan()}
-  else{const day=S.days[todayKey()],c=day&&day.blocks.find(b=>b.st==='run'),el=$('#cd');if(c&&el)el.textContent=fmtLeft(c.runAt+c.min-nowMin())}
+  else if(m!==lastMin){lastMin=m;const dd=S.days[todayKey()],rr=dd&&dd.blocks.find(b=>b.st==='run'&&b.pauseAt!=null);if(rr){reflow(dd,nowMin());save()}renderHero();renderPlan()}
+  else{const day=S.days[todayKey()],c=day&&day.blocks.find(b=>b.st==='run'),el=$('#cd');if(c&&el&&c.pauseAt==null)el.textContent=fmtLeft(c.runAt+c.min-nowMin());}
 },1000);
 $('#status').textContent='Guardado en este móvil · funciona sin internet';
 loadWx();setInterval(()=>loadWx(),10*60e3);addEventListener('online',()=>loadWx());document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadWx()});
