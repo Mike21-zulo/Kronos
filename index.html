@@ -26,7 +26,8 @@
 --c-estudio:#ff5a4f;--c-carnet:#3d5afe;--c-mover:#12b76a;--c-comida:#f5a524;--c-descanso:#8a93ad;--c-ocio:#9b5cff;--c-tarea:#00a3c4;--c-otro:#5b6175}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-html,body{margin:0;overscroll-behavior-y:none}
+html,body{margin:0}
+html.modal,html.modal body{overscroll-behavior-y:none;overflow:hidden}
 body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
 h1,h2,h3,h4{font-family:Archivo,Inter,sans-serif;letter-spacing:-.02em;line-height:1.1;margin:0}
 button{font:inherit;cursor:pointer;border:0;border-radius:14px;min-height:44px;padding:0 16px;color:inherit;background:var(--card2)}
@@ -201,6 +202,8 @@ main{padding-bottom:72px}
 .rcard{margin-top:12px;border-left:6px solid var(--line);cursor:pointer}.rcard.on{border-left-color:var(--c-mover);box-shadow:0 0 0 2px var(--c-mover)}.rcard .rh{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .terr{display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 10px;margin:6px 0 8px;font-size:14px}.terr dt{color:var(--mut);font-weight:600}.terr dd{margin:0}
 .gmlink{flex:1 1 40%;display:grid;place-items:center;min-height:44px;border-radius:14px;background:var(--card2);text-decoration:none;font-weight:600;color:var(--ink)}
+.locc{border-left:6px solid var(--blue)}
+.locline{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13.5px;color:var(--mut);margin:-4px 0 8px}.locline button{min-height:34px;font-size:13px;font-weight:600;background:var(--card);flex:none}
 .mapbar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:6px}
 .mapbar button{flex:none;min-height:36px;font-size:13px;font-weight:600;background:var(--card)}
 .exedit{min-height:34px;font-size:13px;padding:0 10px;margin-top:8px;background:var(--card2);color:var(--mut)}
@@ -341,7 +344,17 @@ towns:[['Arrasate',388,489],['Aretxabaleta',313,715],['Eskoriatza',184,855],['Be
 };
 const PL=x=>x+', Gipuzkoa';
 const gm=(o,d,m)=>({from:PL(o),to:PL(d),m,link:`https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(PL(o))}&destination=${encodeURIComponent(PL(d))}&travelmode=${m}`});
-const embed=r=>`https://maps.google.com/maps?saddr=${encodeURIComponent(r.from)}&daddr=${encodeURIComponent(r.to)}&dirflg=${r.m==='bicycling'?'b':'w'}&hl=es&output=embed`;
+const ARR={lat:43.0647,lon:-2.4890};
+const kmTo=(a,b)=>{const r=x=>x*Math.PI/180,dl=r(b.lat-a.lat),dn=r(b.lon-a.lon);const h=Math.sin(dl/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dn/2)**2;return 2*6371*Math.asin(Math.sqrt(h))};
+const myLoc=()=>{const c=cfg();return c.useLoc&&c.loc?c.loc:null};
+const nearArr=()=>{const l=myLoc();return !l||kmTo(l,ARR)<15};
+function locate(cb,quiet){
+  if(!navigator.geolocation){if(!quiet)toast('Este móvil no da la ubicación.');return}
+  navigator.geolocation.getCurrentPosition(p=>{S.cfg=Object.assign(cfg(),{useLoc:1,loc:{lat:+p.coords.latitude.toFixed(4),lon:+p.coords.longitude.toFixed(4),name:'tu zona',at:Date.now()}});saveNow();loadWx(true);if(cb)cb()},
+    ()=>{if(!quiet)toast('No he podido saber dónde estás. Mira el permiso de ubicación de Chrome.')},{enableHighAccuracy:true,timeout:15000,maximumAge:3*60e3});
+}
+const rlink=r=>myLoc()&&nearArr()?`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(r.to)}&travelmode=${r.m}`:r.link;
+const embed=r=>`https://maps.google.com/maps?saddr=${myLoc()&&nearArr()?myLoc().lat+','+myLoc().lon:encodeURIComponent(r.from)}&daddr=${encodeURIComponent(r.to)}&dirflg=${r.m==='bicycling'?'b':'w'}&hl=es&output=embed`;
 const ROUTES={
  bici:[
   {p:'A',t:'Arrasate → Eskoriatza',km:'7,4 km',time:'28 min en bici',d:'Vía verde del antiguo tren Vasco-Navarro, valle arriba junto al Deba. Asfalto casi todo, pocas cuestas y apartada de los coches. La de diario.',tg:['Asfalto, vía verde sin coches','Sube suave (≈ +100 m) hacia Eskoriatza','Fácil'],...gm('Arrasate','Eskoriatza','bicycling')},
@@ -613,12 +626,24 @@ function renderMove(){
     <div class="card">${EX.map(e=>`<div class="exl"><img src="${exImg(e.img)}" alt="${esc(e.n)}" loading="lazy"><div><b>${esc(e.n)}</b><div class="note">${esc(e.tip)}</div></div><div class="r">${e.sets} × ${esc(e.reps)}</div></div>`).join('')}<div class="credit">Ilustraciones: Everkinetic (everkinetic.com), licencia CC BY-SA 4.0.</div></div>`;
     return;
   }
+  const L=myLoc();
+  const locBar=!L?`<div class="card locc"><b>Usa tu ubicación</b><p class="note" style="margin:4px 0 10px;font-size:14px">Verás la ruta desde donde estás y, si no vives cerca de Arrasate, rutas de tu zona.</p><button class="b-blue" style="width:100%" data-loc="1">Usar mi ubicación</button></div>`:`<div class="locline"><span>📍 Usando tu ubicación${nearArr()?'':' · estás a '+Math.round(kmTo(L,ARR))+' km de Arrasate'}</span><button data-loc="1">Actualizar</button></div>`;
+  if(!nearArr()){
+    const Q={bici:[['Vías verdes','vía verde'],['Carriles bici','carril bici']],caminar:[['Rutas a pie','ruta de senderismo'],['Parques','parque']],correr:[['Parques','parque'],['Pistas','pista de atletismo']]}[moveTab];
+    const qi=Math.min(mapSel[moveTab]||0,Q.length-1),q=Q[qi][1],d=.08,sw=(L.lat-d).toFixed(3)+','+(L.lon-d*1.4).toFixed(3),ne=(L.lat+d).toFixed(3)+','+(L.lon+d*1.4).toFixed(3);
+    $('#move').innerHTML=locBar+`<p class="note" style="margin:0 0 10px">Rutas cerca de ti. Toca un punto del mapa para ver cómo llegar.</p><div class="rchips">${Q.map((x,i)=>`<button data-showroute="${i}" aria-pressed="${i===qi}">${x[0]}</button>`).join('')}</div>
+    <div class="map" id="map"><iframe title="Mapa: ${esc(Q[qi][0])} cerca de ti" src="https://maps.google.com/maps?q=${encodeURIComponent(q)}&ll=${L.lat},${L.lon}&z=12&hl=es&output=embed" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe></div>
+    <div class="card" style="margin-top:12px"><h4 style="font-size:18px">Encuentra tu ruta</h4><p class="note" style="font-size:14px;margin:4px 0 10px">En Wikiloc salen rutas de gente de tu zona con kilómetros, desnivel y dificultad. ${moveTab==='bici'?'Filtra por «Cicloturismo» o «Bici de montaña».':moveTab==='correr'?'Filtra por «Carrera».':'Filtra por «Senderismo».'}</p>
+    <div class="row2"><a class="gmlink" href="https://es.wikiloc.com/wikiloc/map.do?sw=${encodeURIComponent(sw)}&ne=${encodeURIComponent(ne)}&page=1" target="_blank" rel="noopener">Rutas en Wikiloc</a><a class="gmlink" href="https://www.google.com/maps/search/${encodeURIComponent(q)}/@${L.lat},${L.lon},13z" target="_blank" rel="noopener">Abrir en Google Maps</a></div>
+    ${moveTab==='correr'?'<button class="b-blue" style="width:100%;margin-top:10px" data-player="correr">Empezar sesión de correr y caminar (27 min)</button>':''}</div>`;
+    return;
+  }
   const R=ROUTES[moveTab],sel=mapSel[moveTab]||0;
   const r0=R[sel],svg=mapSvg||!navigator.onLine;
   const TGL=['Terreno','Desnivel','Dificultad'];
-  $('#move').innerHTML=`<p class="note" style="margin:-4px 0 10px">Rutas por Arrasate y el valle del Deba, por la vía verde del antiguo tren Vasco-Navarro. Toca una para verla en el mapa.</p>
+  $('#move').innerHTML=locBar+`<p class="note" style="margin:-4px 0 10px">${L?'La ruta empieza donde estás. ':''}Rutas por Arrasate y el valle del Deba, por la vía verde del antiguo tren Vasco-Navarro. Toca una para verla en el mapa.</p>
   ${R.length>1?`<div class="rchips">${R.map((r,i)=>`<button data-showroute="${i}" aria-pressed="${i===sel}">${esc(r.t)}</button>`).join('')}</div>`:''}
-  <div class="map" id="map">${svg?'':`<iframe title="Mapa: ${esc(r0.t)}" src="${esc(embed(r0))}" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>`}</div><div class="mapbar"><span class="credit" style="margin:0">${svg?'Esquema con datos de © OpenStreetMap (ODbL). Funciona sin conexión.':'En el mapa: <b>'+esc(r0.t)+'</b>. Google marca un camino parecido; sigue la vía verde.'}</span><button data-mapmode="${svg?'google':'svg'}">${svg?'Ver en Google Maps':'Ver esquema'}</button></div>`+R.map((r,i)=>`<div class="card rcard ${i===sel?'on':''}" data-showroute="${i}" role="button" tabindex="0" aria-pressed="${i===sel}"><div class="rh"><h4>${esc(r.t)}</h4>${i===sel?'<span class="pill run">En el mapa</span>':''}</div><div class="facts"><span><b>${esc(r.km)}</b> ${r.km.includes('sentido')?'':'por sentido'}</span><span>${esc(r.time)}</span></div>${r.tg?`<dl class="terr">${r.tg.map((x,j)=>`<dt>${TGL[j]}</dt><dd>${esc(x)}</dd>`).join('')}</dl>`:''}<div class="note" style="font-size:14px">${esc(r.d)}</div><div class="row2" style="margin-top:10px">${r.run?'<button class="b-blue" data-player="correr">Empezar sesión</button>':''}<a href="${r.link}" target="_blank" rel="noopener" class="gmlink">Abrir en Google Maps</a></div></div>`).join('')+`<p class="credit">Kilómetros y tiempos de Google Maps, de centro a centro y por sentido (ida y vuelta, el doble). Desnivel y terreno, aproximados.</p>`;
+  <div class="map" id="map">${svg?'':`<iframe title="Mapa: ${esc(r0.t)}" src="${esc(embed(r0))}" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>`}</div><div class="mapbar"><span class="credit" style="margin:0">${svg?'Esquema con datos de © OpenStreetMap (ODbL). Funciona sin conexión.':'En el mapa: <b>'+(L?'desde donde estás → '+esc(r0.to.replace(', Gipuzkoa','')):esc(r0.t))+'</b>. Google marca un camino parecido; sigue la vía verde.'}</span><button data-mapmode="${svg?'google':'svg'}">${svg?'Ver en Google Maps':'Ver esquema'}</button></div>`+R.map((r,i)=>`<div class="card rcard ${i===sel?'on':''}" data-showroute="${i}" role="button" tabindex="0" aria-pressed="${i===sel}"><div class="rh"><h4>${esc(r.t)}</h4>${i===sel?'<span class="pill run">En el mapa</span>':''}</div><div class="facts"><span><b>${esc(r.km)}</b> ${r.km.includes('sentido')?'':'por sentido'}</span><span>${esc(r.time)}</span></div>${r.tg?`<dl class="terr">${r.tg.map((x,j)=>`<dt>${TGL[j]}</dt><dd>${esc(x)}</dd>`).join('')}</dl>`:''}<div class="note" style="font-size:14px">${esc(r.d)}</div><div class="row2" style="margin-top:10px">${r.run?'<button class="b-blue" data-player="correr">Empezar sesión</button>':''}<a href="${esc(rlink(r))}" target="_blank" rel="noopener" class="gmlink">Abrir en Google Maps</a></div></div>`).join('')+`<p class="credit">Kilómetros y tiempos de Google Maps, de centro a centro y por sentido (ida y vuelta, el doble). Desnivel y terreno, aproximados.</p>`;
   if(svg)drawMap(r0.p);
 }
 let mapSvg=false;
@@ -666,8 +691,8 @@ function dragToClose(sh){
 }
 /* el botón «atrás» del móvil cierra la hoja en vez de salir de la app */
 let popSkip=false;
-function pushLayer(){if(!(history.state&&history.state.layer))history.pushState({layer:1},'')}
-function closeLayerNow(){if(P){clearInterval(pTimer);P=null}$('#layer').innerHTML=''}
+function pushLayer(){document.documentElement.classList.add('modal');if(!(history.state&&history.state.layer))history.pushState({layer:1},'')}
+function closeLayerNow(){document.documentElement.classList.remove('modal');if(P){clearInterval(pTimer);P=null}$('#layer').innerHTML=''}
 const closeSheet=()=>{closeLayerNow();if(history.state&&history.state.layer){popSkip=true;history.back()}};
 addEventListener('popstate',()=>{if(popSkip){popSkip=false;if($('#layer').innerHTML)pushLayer();return}if($('#layer').innerHTML)closeLayerNow()});
 function editSheet(id){
@@ -1084,7 +1109,7 @@ function setupSheet(first){
   <div class="setsec">Tus datos</div>
   <p class="note" style="margin-top:0">Todo se guarda solo en este móvil, nadie más lo ve. Haz una copia de vez en cuando por si cambias de móvil o borras datos del navegador.</p>
   <div class="row2"><button id="exp">Guardar copia</button><button id="imp">Recuperar copia</button></div><input type="file" id="impf" accept="application/json,.json" hidden>
-  <div class="row2"><button class="danger" id="wipe">Borrar todo y empezar de cero</button></div>
+  ${cfg().useLoc?'<p class="note">Kronos usa tu ubicación para el tiempo y las rutas. Solo se guarda en este móvil.</p><div class="row2"><button id="noLoc">Dejar de usar mi ubicación</button></div>':''}<div class="row2"><button class="danger" id="wipe">Borrar todo y empezar de cero</button></div>
   <p class="credit" style="margin-top:14px">Kronos · ilustraciones de ejercicios: Everkinetic (CC BY-SA 4.0) · mapas: Google Maps y © OpenStreetMap (ODbL).</p>`}`,el=>{
     let spv=C.sport;
     el.querySelector('#csp').onclick=e=>{const b=e.target.closest('[data-sp]');if(!b)return;spv=b.dataset.sp;el.querySelectorAll('#csp button').forEach(x=>x.setAttribute('aria-pressed',x===b))};
@@ -1098,6 +1123,7 @@ function setupSheet(first){
     el.querySelector('#exp').onclick=()=>{saveNow();const blob=new Blob([JSON.stringify(S)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='kronos-copia-'+todayKey()+'.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)};
     el.querySelector('#imp').onclick=()=>el.querySelector('#impf').click();
     el.querySelector('#impf').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const o=JSON.parse(await f.text());if(!o||!o.exams)throw 0;S=migrate(o);saveNow();closeSheet();render();toast('Copia recuperada.')}catch(err){toast('Ese archivo no es una copia de Kronos.')}};
+    const nl=el.querySelector('#noLoc');if(nl)nl.onclick=()=>{const c=cfg();delete c.loc;delete c.useLoc;S.cfg=c;saveNow();loadWx(true);closeSheet();render();toast('Ya no uso tu ubicación.')};
     el.querySelector('#wipe').onclick=()=>{const b=el.querySelector('#wipe');if(b.dataset.sure){S=JSON.parse(JSON.stringify(DEF));saveNow();closeSheet();render();setupSheet(true)}else{b.dataset.sure=1;b.textContent='Toca otra vez para borrarlo todo'}};
   });
 }
@@ -1175,13 +1201,13 @@ function wxSheet(){
   sheet(`<h3>El tiempo en ${esc(L.name)}</h3>${WX?`<div class="hours">${hrs}</div><div class="card" style="margin-top:12px">${days}</div><p class="note">El % es la probabilidad de lluvia. Datos de Open-Meteo, se actualizan cada 30 min con internet.</p>`:'<p class="note">Sin datos todavía. Hace falta internet la primera vez.</p>'}
   <div class="row2"><button id="wxLoc">Usar mi ubicación</button>${cfg().loc?'<button id="wxHome">Volver a Arrasate</button>':''}</div><p class="note" id="wxMsg"></p>`,el=>{
     el.querySelector('#wxLoc').onclick=()=>{const msg=el.querySelector('#wxMsg');if(!navigator.geolocation){msg.textContent='Este navegador no da la ubicación.';return}msg.textContent='Buscando…';
-      navigator.geolocation.getCurrentPosition(p=>{S.cfg=Object.assign(cfg(),{loc:{lat:+p.coords.latitude.toFixed(3),lon:+p.coords.longitude.toFixed(3),name:'tu zona'}});saveNow();closeSheet();loadWx(true).then(wxSheet)},()=>{msg.textContent='No he podido saber tu ubicación (¿permiso denegado?).'},{timeout:15000,maximumAge:36e5})};
-    const hb=el.querySelector('#wxHome');if(hb)hb.onclick=()=>{const c=cfg();delete c.loc;S.cfg=c;saveNow();closeSheet();loadWx(true).then(wxSheet)};
+      navigator.geolocation.getCurrentPosition(p=>{S.cfg=Object.assign(cfg(),{useLoc:1,loc:{lat:+p.coords.latitude.toFixed(4),lon:+p.coords.longitude.toFixed(4),name:'tu zona',at:Date.now()}});saveNow();closeSheet();loadWx(true).then(wxSheet)},()=>{msg.textContent='No he podido saber tu ubicación (¿permiso denegado?).'},{timeout:15000,maximumAge:36e5})};
+    const hb=el.querySelector('#wxHome');if(hb)hb.onclick=()=>{const c=cfg();delete c.loc;delete c.useLoc;S.cfg=c;saveNow();closeSheet();loadWx(true).then(wxSheet)};
   });
 }
 
 /* ---------- eventos ---------- */
-function setView(v){view=v;document.querySelectorAll('.tabs [data-v]').forEach(t=>t.setAttribute('aria-current',t.dataset.v===v));document.querySelectorAll('main section').forEach(s=>s.hidden=s.id!=='v-'+v);render();window.scrollTo(0,v==='hoy'?0:$('main').offsetTop-8)}
+function setView(v){view=v;if(v==='move'){const L=myLoc();if(L&&!(L.at>Date.now()-5*60e3))locate(()=>{if(view==='move')renderMove()},true)}document.querySelectorAll('.tabs [data-v]').forEach(t=>t.setAttribute('aria-current',t.dataset.v===v));document.querySelectorAll('main section').forEach(s=>s.hidden=s.id!=='v-'+v);render();window.scrollTo(0,v==='hoy'?0:$('main').offsetTop-8)}
 document.addEventListener('click',e=>{
   const t=e.target;
   const a=t.closest('[data-a]');if(a){act(a.dataset.id,a.dataset.a);return}
@@ -1198,6 +1224,7 @@ document.addEventListener('click',e=>{
   const xe=t.closest('[data-exedit]');if(xe){examSheet(xe.dataset.exedit===''?null:+xe.dataset.exedit);return}
   if(t.closest('#addExam')){examSheet(null);return}
   if(t.closest('#wx')){wxSheet();return}
+  if(t.closest('[data-loc]')){const bt=t.closest('[data-loc]');bt.textContent='Buscando…';locate(()=>{if(view==='move')renderMove()});setTimeout(()=>{if(bt.isConnected)bt.textContent='Usar mi ubicación'},16000);return}
   if(t.closest('#noInstall')){try{localStorage.setItem('kronos-noinstall',String(Date.now()+14*864e5))}catch(e){}renderInstall();return}
   if(t.closest('#doInstall2')&&installEvt){installEvt.prompt();installEvt.userChoice.finally(()=>{installEvt=null;renderInstall()});return}
   if(t.closest('#clearShop')){S.shop=S.shop.filter(x=>!x.d);save();rerenderTodos();return}
