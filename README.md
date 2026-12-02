@@ -2,7 +2,7 @@
 
 Organizador del día para el móvil: plan con cuenta atrás, exámenes, calendario, rutas y rutina de ejercicio, y un secretario que entiende frases sencillas en español. Funciona sin internet y guarda los datos solo en tu móvil.
 
-**Abrir:** https://mike21-zulo.github.io/kronos/
+**Abrir:** https://mike21-zulo.github.io/Kronos/
 
 **Instalar en Android:** abre el enlace en Chrome → menú ⋮ → «Instalar aplicación» (o «Añadir a pantalla de inicio»).
 
