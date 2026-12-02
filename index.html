@@ -202,7 +202,7 @@ main{padding-bottom:72px}
 .rcard{margin-top:12px;border-left:6px solid var(--line);cursor:pointer}.rcard.on{border-left-color:var(--c-mover);box-shadow:0 0 0 2px var(--c-mover)}.rcard .rh{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .terr{display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 10px;margin:6px 0 8px;font-size:14px}.terr dt{color:var(--mut);font-weight:600}.terr dd{margin:0}
 .gmlink{flex:1 1 40%;display:grid;place-items:center;min-height:44px;border-radius:14px;background:var(--card2);text-decoration:none;font-weight:600;color:var(--ink)}
-.map.tall{height:300px}.mini{flex:none;font-size:13px;font-weight:600;padding:8px 12px;border-radius:12px;background:var(--card);color:var(--ink);text-decoration:none}
+.map.tall{height:300px}.lmap{z-index:0}.lmap .leaflet-container{font:12px Inter,sans-serif}.mini{flex:none;font-size:13px;font-weight:600;padding:8px 12px;border-radius:12px;background:var(--card);color:var(--ink);text-decoration:none}
 .seg button{font-size:13px!important}
 .locc{border-left:6px solid var(--blue)}
 .locline{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13.5px;color:var(--mut);margin:-4px 0 8px}.locline button{min-height:34px;font-size:13px;font-weight:600;background:var(--card);flex:none}
@@ -623,6 +623,7 @@ function renderExams(){
 function renderMove(){
   const tabs=[['explorar','Explorar'],['bici','Bici'],['caminar','Caminar'],['correr','Correr'],['casa','En casa']];
   $('#seg').innerHTML=tabs.map(([k,t])=>`<button data-mt="${k}" aria-pressed="${k===moveTab}">${t}</button>`).join('');
+  if(lmap&&moveTab!=='explorar'){lmap.remove();lmap=null}
   if(moveTab==='casa'){
     $('#move').innerHTML=`<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div><h4 style="font-size:20px">Rutina en casa</h4><div class="note">8 ejercicios · 2 series · ≈ 20 min · sin material</div></div><button class="b-blue" data-player="rutina">Empezar</button></div></div>
     <div class="card">${EX.map(e=>`<div class="exl"><img src="${exImg(e.img)}" alt="${esc(e.n)}" loading="lazy"><div><b>${esc(e.n)}</b><div class="note">${esc(e.tip)}</div></div><div class="r">${e.sets} × ${esc(e.reps)}</div></div>`).join('')}<div class="credit">Ilustraciones: Everkinetic (everkinetic.com), licencia CC BY-SA 4.0.</div></div>`;
@@ -1234,7 +1235,7 @@ async function loadRoutes(force){
 const FAV=/arantzazu erromes|udala-besaide|urkulu|intxorta - asentzio|deba bailara|kurutzebarri|isuskitza|arrazola|uraren bidea|trenbide|aitzorrotz/i;
 function rtInfo(e){
   const t=e.t,name=t.name||t.ref,ty=t.route==='bicycle'?'bici':t.route==='mtb'?'mtb':'pie';
-  const km=parseFloat(String(t.distance||'').replace(',','.'))||null;
+  const km=parseFloat(String(t.distance||'').replace(',','.'))||e.km2||null;
   const gr=/^GR\b/i.test(t.ref||'')||t.network==='nwn'||t.network==='ncn'||t.network==='iwn';
   const nm=name.replace(/^E\d+\s+[^:]*:\s*/,'').replace(/^[^:]*:\s*/,''),parts=nm.split(/\s*[-–]\s*/).filter(Boolean);
   const towns=t.from&&t.to?t.from!==t.to:(parts.length>=2&&norm(parts[0])!==norm(parts[parts.length-1])&&/^[A-ZÁÉÍÓÚÑ]/.test(parts[1]));
@@ -1258,10 +1259,11 @@ function renderExplore(locBar){
   const L=RT?RT.els.map(rtInfo):[];const list=rtFilter(L);
   const sel=rtSel&&L.find(x=>x.e.id===rtSel);const c=rtCenter();
   const mapSrc=sel?wmt(sel):`https://hiking.waymarkedtrails.org/#?map=12.5/${c.lat.toFixed(4)}/${c.lon.toFixed(4)}`;
+  if(lmap){lmap.remove();lmap=null}
   $('#move').innerHTML=locBar+`<form class="add" id="rtF" style="margin:0 0 10px"><input id="rtIn" value="${esc(rtQ)}" placeholder="Busca por nombre o pueblo" autocomplete="off" aria-label="Buscar rutas" enterkeyhint="search"><button>Buscar</button></form>
   <div class="rchips">${RCH.map(([k,t])=>`<button data-rtchip="${k}" aria-pressed="${k===rtChip}">${t}</button>`).join('')}</div>
-  <div class="map tall" id="map"><iframe title="Mapa de rutas" src="${esc(mapSrc)}" loading="lazy"></iframe></div>
-  <div class="mapbar"><span class="credit" style="margin:0">${sel?'En el mapa: <b>'+esc(sel.name)+'</b>. Toca la ruta para ver el perfil y los km exactos.':'Senderos señalizados de OpenStreetMap a tu alrededor.'}</span><a class="mini" href="${esc(mapSrc)}" target="_blank" rel="noopener">Abrir en grande</a></div>
+  <div class="map tall lmap" id="map"></div>
+  <div class="mapbar"><span class="credit" style="margin:0" id="mapinfo">${sel?'En el mapa: <b>'+esc(sel.name)+'</b>':'Toca un punto del mapa o una ruta de la lista para ver su recorrido.'}</span>${sel?`<a class="mini" href="${esc(mapSrc)}" target="_blank" rel="noopener">Perfil y detalles</a>`:''}</div>
   ${rtBusy?'<div class="card" style="margin-top:12px"><b>Buscando rutas…</b><p class="note" style="margin:4px 0 0">Puede tardar hasta 30 segundos la primera vez. Luego quedan guardadas.</p></div>':''}
   ${rtErr&&!rtBusy?`<div class="card" style="margin-top:12px"><p style="margin:0 0 8px">${esc(rtErr)}</p><button data-rtreload="1">Reintentar</button></div>`:''}
   <div class="note" style="margin:12px 0 4px">${RT&&!rtBusy?list.length+' ruta'+(list.length===1?'':'s')+(rtChip==='top'&&!rtQ?' destacadas':'')+' · a menos de 15 km':''}</div>
@@ -1270,8 +1272,45 @@ function renderExplore(locBar){
    <dl class="terr"><dt>Tipo</dt><dd>${x.ty==='pie'?'Senderismo':x.ty==='mtb'?'Bici de montaña':'Bici'}${x.gr?' · ruta larga por etapas':''}</dd>${x.from&&x.to?`<dt>Recorrido</dt><dd>${esc(x.from)} → ${esc(x.to)}</dd>`:''}<dt>Dónde</dt><dd>a ${x.dist<1?'menos de 1':Math.round(x.dist)} km de ${myLoc()?'ti':'Arrasate'}</dd></dl>
    <div class="row2"><a class="gmlink" href="https://www.google.com/maps/dir/?api=1&destination=${x.e.c[0]},${x.e.c[1]}&travelmode=${x.ty==='pie'?'walking':'bicycling'}" target="_blank" rel="noopener">Cómo llegar</a><a class="gmlink" href="https://es.wikiloc.com/wikiloc/map.do?sw=${(x.e.c[0]-.03).toFixed(3)}%2C${(x.e.c[1]-.04).toFixed(3)}&ne=${(x.e.c[0]+.03).toFixed(3)}%2C${(x.e.c[1]+.04).toFixed(3)}&page=1" target="_blank" rel="noopener">Wikiloc</a></div></div>`).join('')}
   ${RT&&!list.length&&!rtBusy?'<p class="note">No hay rutas con ese filtro. Prueba otro.</p>':''}
-  <p class="credit">Rutas y distancias oficiales de los senderos, de © OpenStreetMap (ODbL), con mapa de Waymarked Trails. «Cómo llegar» te lleva a la zona de la ruta.</p>`;
+  <p class="credit">Rutas y distancias oficiales de los senderos, de © OpenStreetMap (ODbL). «Perfil y detalles» abre Waymarked Trails con el desnivel. «Cómo llegar» te lleva a la zona de la ruta.</p>`;
+  if(RT)drawExplore(list,sel);
   if(!RT&&!rtBusy&&!rtErr)loadRoutes();else if(RT&&kmTo(RT,c)>=3&&!rtBusy)loadRoutes();
+}
+
+/* mapa propio de Explorar (Leaflet + OpenStreetMap) */
+let LF=null,lmap=null;const GEO={};
+function loadLeaflet(){if(window.L)return Promise.resolve();if(LF)return LF;LF=new Promise((ok,ko)=>{const c=document.createElement('link');c.rel='stylesheet';c.href='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css';document.head.appendChild(c);const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js';s.onload=ok;s.onerror=()=>{LF=null;ko()};document.head.appendChild(s)});return LF}
+async function routeGeo(id){
+  if(GEO[id])return GEO[id];
+  const q=`[out:json][timeout:25];relation(${id});way(r);out geom;`;const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),30000);
+  try{const j=await Promise.any(OVP.map(u=>fetch(u+'?data='+encodeURIComponent(q),{signal:ctl.signal}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{if(!j||!j.elements||!j.elements.length)throw 0;return j})));
+    const lines=j.elements.filter(e=>e.geometry).map(e=>e.geometry.map(p=>[p.lat,p.lon]));let km=0;for(const l of lines)for(let i=1;i<l.length;i++)km+=kmTo({lat:l[i-1][0],lon:l[i-1][1]},{lat:l[i][0],lon:l[i][1]});
+    return GEO[id]={lines,km};
+  }catch(e){return null}finally{clearTimeout(tm);ctl.abort()}
+}
+async function drawExplore(list,sel){
+  const el=$('#map');if(!el)return;
+  try{await loadLeaflet()}catch(e){el.innerHTML='<p class="note" style="padding:16px">No se ha podido cargar el mapa. Revisa la conexión.</p>';return}
+  if(!$('#map')||$('#map')!==el)return;
+  if(lmap){lmap.remove();lmap=null}
+  const c=rtCenter();lmap=L.map(el,{zoomControl:true,attributionControl:true}).setView([c.lat,c.lon],12);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'© OpenStreetMap'}).addTo(lmap);
+  const me=myLoc();if(me)L.circleMarker([me.lat,me.lon],{radius:8,color:'#fff',weight:3,fillColor:'#2340ff',fillOpacity:1}).addTo(lmap).bindTooltip('Estás aquí');
+  if(!sel){
+    const g=[];for(const x of list){const m=L.circleMarker(x.e.c,{radius:9,color:'#fff',weight:2,fillColor:x.ty==='pie'?'#12b76a':'#9b5cff',fillOpacity:1}).addTo(lmap);m.bindTooltip(x.name);m.on('click',()=>{rtSel=x.e.id;renderMove()});g.push(x.e.c)}
+    if(g.length)lmap.fitBounds(L.latLngBounds(g.concat(me?[[me.lat,me.lon]]:[])),{padding:[24,24],maxZoom:13});
+    return;
+  }
+  const info=$('#mapinfo');if(info)info.textContent='Cargando el recorrido…';
+  const geo=await routeGeo(sel.e.id);
+  if(!lmap||!$('#map'))return;
+  if(!geo){if(info)info.textContent='No he podido cargar el recorrido ahora. Ábrelo en grande.';L.marker(sel.e.c).addTo(lmap);lmap.setView(sel.e.c,13);return}
+  const col=sel.ty==='pie'?'#12b76a':'#9b5cff';const all=[];
+  for(const l of geo.lines){L.polyline(l,{color:'#fff',weight:8,opacity:.9}).addTo(lmap);all.push(...l)}
+  for(const l of geo.lines)L.polyline(l,{color:col,weight:5}).addTo(lmap);
+  lmap.fitBounds(L.latLngBounds(all),{padding:[20,20]});
+  if(info)info.innerHTML=`<b>${esc(sel.name)}</b> · recorrido dibujado: ${String(Math.round(geo.km*10)/10).replace('.',',')} km${sel.km?' (oficial: '+String(sel.km).replace('.',',')+' km)':''}`;
+  if(!sel.km){sel.e.km2=Math.round(geo.km*10)/10;if(RT){try{localStorage.setItem('kronos-routes',JSON.stringify(RT))}catch(e){}}}
 }
 
 /* ---------- eventos ---------- */
