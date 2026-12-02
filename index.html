@@ -104,7 +104,7 @@ a{color:var(--blue)}
 .seg button{min-height:38px;font-size:14px;font-weight:600;background:none;padding:0 4px}
 .seg button[aria-pressed=true]{background:var(--card);box-shadow:0 1px 4px rgba(0,0,0,.08)}
 .map{position:relative;height:300px;background:light-dark(#e9f1ea,#132019);border-radius:18px;overflow:hidden}
-.map svg{position:absolute;inset:0;width:100%;height:100%}
+.map:not(.lmap)>svg{position:absolute;inset:0;width:100%;height:100%}
 .rcard h4{font-size:18px}
 .facts{display:flex;gap:14px;flex-wrap:wrap;margin:6px 0;font-size:14px}
 .facts b{font:800 18px Archivo}
