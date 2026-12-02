@@ -427,9 +427,9 @@ function genDay(date){
     L.push(moveBlock(0));
   }
   L.push(B('descanso','Ducha rápida','',15));
-  L.push(B('estudio',ta,da,50,{ex:a&&a.id}));
+  L.push(B('estudio',ta,da,50,{ex:a&&a.id,role:'a'}));
   L.push(B('descanso','Descanso sin móvil','Agua, estira, ventana.',10));
-  L.push(B('estudio',tb,db,50,{ex:b&&b.id}));
+  L.push(B('estudio',tb,db,50,{ex:b&&b.id,role:'b'}));
   if(C.carnet)L.push(B('carnet','Test del teórico','2 tests seguidos. Apunta los fallos.',20));
   if(!wk&&toMin(st)<13*60)L.push(B('comida','Comida','',45,{fix:'14:00'}));
   L.push(B('tarea','Trabajos y entregas','Avanza la próxima entrega hoy, no la noche antes.',40));
@@ -455,7 +455,7 @@ function reflow(day,from){
   if(isToday)for(const b of day.blocks)if(b.st==='todo'&&b.exp&&cur>st0+75){b.st='skip';b.auto=1;b.at=st0}
   /* lo último del día es preparar mañana; todo lo demás tiene que caber antes, para dormir lo que toca */
   const prep=day.blocks.find(b=>b.st==='todo'&&isPrep(b)),bed=BEDm();
-  const lim0=prep?Math.min(prep.fix?toMin(prep.fix):bed,bed)-(prep.fix?0:prep.min):bed;
+  const lim0=prep?Math.min(prep.fix?toMin(prep.fix):bed,bed-prep.min):bed;
   const Q=[],F=[],left=[];
   for(const b of day.blocks)if(b.st==='todo'&&b!==prep)(b.fix?F:Q).push(b);
   F.sort((x,y)=>toMin(x.fix)-toMin(y.fix));
@@ -481,6 +481,7 @@ function reflow(day,from){
 function today(){const k=todayKey();if(!S.days[k]){S.days[k]=genDay(nowD());if(nowMin()>toMin(S.days[k].start))reflow(S.days[k],nowMin());save()}const d=S.days[k];if(d.needs){delete d.needs;reflow(d,nowMin());save()}return d}
 const sorted=day=>[...day.blocks].sort((a,b)=>(a.st==='todo'||a.st==='run'?a.s:(a.at-a.min))-(b.st==='todo'||b.st==='run'?b.s:(b.at-b.min)));
 const startOf=b=>b.st==='run'?b.runAt:b.st==='todo'?b.s:(b.at-b.min);
+const canLater=(day,b)=>{if(b.fix||b.st!=='todo')return false;const L=sorted(day).filter(x=>x.st==='todo'&&!x.fix&&!x.over);const i=L.indexOf(b);return i>=0&&i<L.length-1};
 const current=day=>day.blocks.find(b=>b.st==='run')||sorted(day).find(b=>b.st==='todo'&&!b.over);
 
 /* acciones */
@@ -533,7 +534,7 @@ function renderHero(){
   // ahora
   const c=current(day);let html='';const exNow=S.exams.find(e=>daysTo(e.date)===0);
   const ringSvg=(f,colr)=>`<svg viewBox="0 0 96 96"><circle cx="48" cy="48" r="42" fill="none" stroke="rgba(255,255,255,.2)" stroke-width="8"/><circle cx="48" cy="48" r="42" fill="none" stroke="${colr}" stroke-width="8" stroke-linecap="round" stroke-dasharray="${(2*Math.PI*42).toFixed(1)}" stroke-dashoffset="${(2*Math.PI*42*(1-Math.max(0,Math.min(1,f)))).toFixed(1)}"/></svg>`;
-  if(wk&&n<toMin(day.start)&&!(c&&c.st==='run')){
+  if(wk&&n>=300&&n<toMin(day.start)&&!(c&&c.st==='run')){
     const cs=toMin(cfg().clsS),ce=toMin(cfg().clsE),hasC=ce>cs,c0=hasC?cs:toMin(cfg().wake),inClass=hasC&&n>=cs&&n<ce,early=n<c0;
     html=`<div class="nowtop"><div class="ring">${ringSvg(early?0:Math.min(1,(n-c0)/Math.max(1,toMin(day.start)-c0)),'#fff')}<div class="rt"><div><b>${esc(day.start)}</b><small>empiezas</small></div></div></div><div><div class="lbl">${early?'Buenos días':'Ahora'}</div><h2>${inClass?'Clase hasta las '+esc(cfg().clsE):early?(hasC?'Ducha y a clase a las '+esc(cfg().clsS):'Buenos días'):'Comer y desconectar'}</h2><div class="det">${exNow?'Hoy tienes el examen de '+esc(exNow.name)+'. Repasa solo el resumen y mucho ánimo.':'Lo primero de la tarde: '+esc(c?c.t:'')}</div></div></div>`;
   }else if(n>=BEDm()&&!(c&&(c.st==='run'||c.ok))||n<300){
@@ -542,12 +543,12 @@ function renderHero(){
     html=`<div class="nowtop"><div class="ring">${ringSvg(1,'var(--lime)')}<div class="rt"><div><b>✓</b><small>hecho</small></div></div></div><div><div class="lbl">Día completado</div><h2>Has cumplido el plan</h2><div class="det">Lo que queda de día es tuyo.</div></div></div>`;
   }else if(c.st==='run'){
     const ps=c.pauseAt!=null,end=runEnd(c),left=end-n,f=(runRef(c)-c.runAt)/c.min,over=left<0;
-    html=`<div class="nowtop"><div class="ring">${ringSvg(over?1:f,over?'#ff8a80':'var(--lime)')}<div class="rt"><div><b id="cd">${fmtLeft(left)}</b><small>${ps?'en pausa':over?'te pasas':'quedan'}</small></div></div></div><div><div class="lbl">${ps?'En pausa':'En marcha · termina a las '+hm(end)}</div><h2>${esc(c.t)}</h2><div class="det">${esc(c.d)}</div></div></div>${moverExtra(c)}
+    html=`<div class="nowtop"><div class="ring">${ringSvg(over?1:f,over?'#ff8a80':'var(--lime)')}<div class="rt"><div><b id="cd" data-over="${over?1:0}">${fmtLeft(left)}</b><small>${ps?'en pausa':over?'te pasas':'quedan'}</small></div></div></div><div><div class="lbl">${ps?'En pausa':'En marcha · termina a las '+hm(end)}</div><h2>${esc(c.t)}</h2><div class="det">${esc(c.d)}</div></div></div>${moverExtra(c)}
     <div class="acts"><button class="b-lime" data-a="done" data-id="${c.id}">${over?'Terminado':'Hecho'}</button>${ps?`<button class="b-ghost" data-a="resume" data-id="${c.id}">▶ Seguir</button>`:`<button class="b-ghost" data-a="pause" data-id="${c.id}">⏸ Pausa</button>`}<button class="b-ghost" data-a="more" data-id="${c.id}">+10 min</button></div>`;
   }else{
     const late=n-c.s;
     html=`<div class="nowtop"><div class="ring">${ringSvg(0,'var(--lime)')}<div class="rt"><div><b>${c.min}</b><small>min</small></div></div></div><div><div class="lbl">${late>=0?'Toca ahora · '+hm(c.s)+'–'+hm(c.s+c.min):'Siguiente · a las '+hm(c.s)}</div><h2>${esc(c.t)}</h2><div class="det">${esc(c.d)}</div></div></div>${moverExtra(c)}
-    <div class="acts">${noTimer(c)?`<button class="b-lime" data-a="done" data-id="${c.id}">Hecho</button>`:`<button class="b-lime" data-a="start" data-id="${c.id}">Empezar</button>`}<button class="b-ghost" data-a="later" data-id="${c.id}">Más tarde</button><button class="b-ghost" data-a="skip" data-id="${c.id}">Saltar</button></div>`;
+    <div class="acts">${noTimer(c)?`<button class="b-lime" data-a="done" data-id="${c.id}">Hecho</button>`:`<button class="b-lime" data-a="start" data-id="${c.id}">Empezar</button>`}${canLater(day,c)?`<button class="b-ghost" data-a="later" data-id="${c.id}">Más tarde</button>`:''}<button class="b-ghost" data-a="skip" data-id="${c.id}">Saltar</button></div>`;
   }
   $('#now').innerHTML=html;renderWx();
   drawRoute(day);
@@ -732,8 +733,23 @@ function drawMap(pk){
   el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Mapa de la ruta">${s}</svg>`;
 }
 
+/* los bloques de estudio de hoy siguen a los exámenes y temas (sin tocar los que editaste tú) */
+function syncStudy(){
+  const day=S.days[todayKey()];if(!day)return;
+  const ex=openExams().filter(e=>daysTo(e.date)>0),A=ex[0],Bx=ex[1]||ex[0];let i=0,ch=0;
+  for(const x of day.blocks){
+    if(x.k!=='estudio'||x.user||x.st!=='todo')continue;
+    const rep=x.t==='Repaso'||/ \(lo esencial\)$/.test(x.t),r2=/ \(2ª ronda\)$/.test(x.t);
+    if(!x.role){x.role=rep||r2?'a':i===0?'a':'b';ch=1}if(!rep&&!r2)i++;
+    const e=x.role==='b'?Bx:A;
+    const [t,d]=studyTitle(e);
+    const nt=rep?(e?'Repaso '+e.name+' (lo esencial)':'Repaso'):r2?t+' (2ª ronda)':t,nd=rep||r2?x.d:d;
+    if(x.t!==nt||x.d!==nd||x.ex!==(e&&e.id)){x.t=nt;x.d=nd;if(e)x.ex=e.id;else delete x.ex;ch=1}
+  }
+  if(ch)save();
+}
 function render(){
-  renderHero();renderTiles();renderInstall();renderPlan();
+  syncStudy();renderHero();renderTiles();renderInstall();renderPlan();
   if(view==='cal')renderCal();if(view==='exam')renderExams();if(view==='move')renderMove();
 }
 
@@ -770,7 +786,7 @@ function editSheet(id){
   const v=b||{t:'',k:'estudio',min:30,d:'',s:Math.max(n,toMin(day.start)),st:'todo'};
   let k=v.k;
   const st=b&&b.st;
-  const acts=!b?'':st==='todo'?`<div class="row2">${noTimer(b)?'':'<button class="b-blue" data-sa="start">Empezar ahora</button>'}<button data-sa="done">Ya lo he hecho</button><button data-sa="later">Más tarde</button><button data-sa="skip">Saltar</button></div>`:st==='run'?`<div class="row2"><button class="b-blue" data-sa="done">Hecho</button>${b.pauseAt!=null?'<button data-sa="resume">▶ Seguir</button>':'<button data-sa="pause">⏸ Pausa</button>'}<button data-sa="more">+10 min</button><button data-sa="undo">Parar</button></div>`:`<p class="note" style="margin:0 0 6px">${st==='done'?'Marcado como hecho.':'Saltado.'} ¿Ha sido sin querer?</p><div class="row2"><button class="b-blue" data-sa="undo">${st==='done'?'Desmarcar (no lo he hecho)':'Volver a ponerlo en el plan'}</button></div>`;
+  const acts=!b?'':st==='todo'?`<div class="row2">${noTimer(b)?'':'<button class="b-blue" data-sa="start">Empezar ahora</button>'}<button data-sa="done">Ya lo he hecho</button>${canLater(day,b)?'<button data-sa="later">Más tarde</button>':''}<button data-sa="skip">Saltar</button></div>`:st==='run'?`<div class="row2"><button class="b-blue" data-sa="done">Hecho</button>${b.pauseAt!=null?'<button data-sa="resume">▶ Seguir</button>':'<button data-sa="pause">⏸ Pausa</button>'}<button data-sa="more">+10 min</button><button data-sa="undo">Parar</button></div>`:`<p class="note" style="margin:0 0 6px">${st==='done'?'Marcado como hecho.':'Saltado.'} ¿Ha sido sin querer?</p><div class="row2"><button class="b-blue" data-sa="undo">${st==='done'?'Desmarcar (no lo he hecho)':'Volver a ponerlo en el plan'}</button></div>`;
   sheet(`<h3>${b?'Editar bloque':'Añadir al plan'}</h3>${acts}
   <form id="bf" style="margin-top:14px">
    <div class="fg"><label for="bt">Qué</label><input id="bt" value="${esc(v.t)}" placeholder="Ej.: Física: fasores" required></div>
@@ -975,9 +991,10 @@ function weekAnswer(){
 function organize(){
   const day=today(),n=nowMin();
   const fresh=genDay(nowD());
-  const had=new Set(day.blocks.filter(b=>b.st!=='todo').map(b=>norm(b.t)));
-  const keep=day.blocks.filter(b=>b.st!=='todo'||b.user);
-  const hadK=new Set(day.blocks.filter(b=>b.st!=='todo'||b.user).map(b=>b.k));
+  const gone=b=>b.st!=='todo'&&!(b.st==='skip'&&b.nofit);
+  const had=new Set(day.blocks.filter(gone).map(b=>norm(b.t)));
+  const keep=day.blocks.filter(b=>gone(b)||b.user);
+  const hadK=new Set(keep.map(b=>b.k));
   day.blocks=keep.concat(fresh.blocks.filter(b=>!had.has(norm(b.t))&&!((b.k==='mover'||b.k==='carnet')&&hadK.has(b.k))&&!(b.exp&&n>toMin(day.start)+75)));
   reflow(day,n);
 }
@@ -1035,7 +1052,7 @@ function reply(raw){
   }
 
   /* qué tengo */
-  if(/\b(que (tengo|hay|me toca|toca|hago)|agenda|mi plan|el plan|planes)\b/.test(q0)&&!/\b(apunta|anade|pon)\b/.test(q0)){
+  if((/\b(que (tengo|hay|me toca|toca|hago)|agenda|mi plan|el plan|planes)\b/.test(q0)||/^(esta semana|hoy|manana|pasado manana)$/.test(q0))&&!/\b(apunta|anade|pon)\b/.test(q0)){
     if(/\bsemana\b/.test(q0)&&!/semana que viene|proxima semana/.test(q0))return weekAnswer();
     const k=takeDate(T);
     if(/\bque hago\b/.test(q0)&&!k){const c=current(day);return c?(c.st==='run'?`Sigue con «${c.t}». Te quedan ${Math.max(0,Math.round(c.runAt+c.min-nowMin()))} min.`:`Toca «${c.t}» (${c.min} min). Dale a Empezar y no pienses más.`):'Has terminado el plan de hoy. Lo que queda es tuyo.'}
@@ -1458,7 +1475,7 @@ setInterval(()=>{
   const m=Math.floor(nowMin());
   if(todayKey()!==lastDay){lastDay=todayKey();render()}
   else if(m!==lastMin){lastMin=m;const dd=S.days[todayKey()],rr=dd&&dd.blocks.find(b=>b.st==='run'&&b.pauseAt!=null);if(rr){reflow(dd,nowMin());save()}renderHero();renderPlan()}
-  else{const day=S.days[todayKey()],c=day&&day.blocks.find(b=>b.st==='run'),el=$('#cd');if(c&&el&&c.pauseAt==null)el.textContent=fmtLeft(c.runAt+c.min-nowMin());}
+  else{const day=S.days[todayKey()],c=day&&day.blocks.find(b=>b.st==='run'),el=$('#cd');if(c&&el&&c.pauseAt==null){const l=c.runAt+c.min-nowMin();if((l<0)!==(el.dataset.over==='1'))renderHero();else el.textContent=fmtLeft(l)}}
 },1000);
 $('#status').textContent='Guardado en este móvil · funciona sin internet';
 loadWx();setInterval(()=>loadWx(),10*60e3);addEventListener('online',()=>loadWx());document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadWx()});
