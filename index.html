@@ -26,7 +26,7 @@
 --c-estudio:#ff5a4f;--c-carnet:#3d5afe;--c-mover:#12b76a;--c-comida:#f5a524;--c-descanso:#8a93ad;--c-ocio:#9b5cff;--c-tarea:#00a3c4;--c-otro:#5b6175}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-html,body{margin:0}
+html,body{margin:0;overscroll-behavior-y:none}
 body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
 h1,h2,h3,h4{font-family:Archivo,Inter,sans-serif;letter-spacing:-.02em;line-height:1.1;margin:0}
 button{font:inherit;cursor:pointer;border:0;border-radius:14px;min-height:44px;padding:0 16px;color:inherit;background:var(--card2)}
@@ -153,7 +153,12 @@ textarea{min-height:110px;resize:vertical}
 .fab svg{width:22px;height:22px;fill:var(--lime);stroke:none}
 .scrim{position:fixed;inset:0;background:rgba(8,10,20,.5);z-index:40;display:flex;align-items:flex-end;justify-content:center}
 .sheet{background:var(--bg);width:100%;max-width:640px;max-height:92svh;overflow-y:auto;border-radius:26px 26px 0 0;padding:10px max(16px,env(safe-area-inset-left,0px)) calc(20px + env(safe-area-inset-bottom,0px))}
-.sheet .grab{width:44px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 12px}
+.sheet{overscroll-behavior:contain;touch-action:pan-y}
+.sheet.drag{transition:none}.sheet.back{transition:transform .2s ease}
+.shead{position:sticky;top:-10px;z-index:3;background:var(--bg);margin:-10px 0 4px;padding:10px 0 6px;display:flex;justify-content:center;align-items:center;min-height:44px;touch-action:none;cursor:grab}
+.sheet .grab{width:44px;height:5px;border-radius:3px;background:var(--line)}
+.sclose{position:absolute;right:0;top:6px;width:40px;min-height:40px;padding:0;border-radius:50%;background:var(--card2);color:var(--ink);font-size:16px;line-height:1}
+.scrim{transition:background .2s}
 .sheet h3{font-size:22px;margin-bottom:12px}
 .fg{display:grid;gap:6px;margin-bottom:12px}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
@@ -626,11 +631,31 @@ function render(){
 
 /* ---------- hojas (editar bloque, pendientes, ayuda) ---------- */
 function sheet(html,mount){
-  $('#layer').innerHTML=`<div class="scrim" id="scrim"><div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div>${html}</div></div>`;
+  $('#layer').innerHTML=`<div class="scrim" id="scrim"><div class="sheet" role="dialog" aria-modal="true"><div class="shead"><div class="grab"></div><button class="sclose" id="sclose" aria-label="Cerrar">✕</button></div>${html}</div></div>`;
   $('#scrim').addEventListener('click',e=>{if(e.target.id==='scrim')closeSheet()});
+  $('#sclose').onclick=closeSheet;
+  dragToClose($('#layer .sheet'));
+  pushLayer();
   if(mount)mount($('#layer .sheet'));
 }
-const closeSheet=()=>{$('#layer').innerHTML=''};
+/* arrastrar la hoja hacia abajo para cerrarla */
+function dragToClose(sh){
+  let y0=null,dy=0,t0=0,drag=false;
+  sh.addEventListener('touchstart',e=>{if(e.touches.length!==1)return;const onHead=!!e.target.closest('.shead');if(sh.scrollTop>0&&!onHead){y0=null;return}y0=e.touches[0].clientY;t0=Date.now();dy=0;drag=false},{passive:true});
+  sh.addEventListener('touchmove',e=>{if(y0==null)return;const d=e.touches[0].clientY-y0;if(!drag){if(d>6&&sh.scrollTop<=0)drag=true;else if(d<-6){y0=null;return}else return}
+    e.preventDefault();dy=Math.max(0,d);sh.classList.add('drag');sh.style.transform=`translateY(${dy}px)`;const sc=$('#scrim');if(sc)sc.style.background=`rgba(8,10,20,${Math.max(0,.5-dy/600)})`},{passive:false});
+  const end=()=>{if(y0==null)return;y0=null;if(!drag)return;drag=false;sh.classList.remove('drag');sh.classList.add('back');
+    const fast=dy>40&&dy/(Date.now()-t0)>.6;
+    if(dy>110||fast){sh.style.transform='translateY(100%)';setTimeout(closeSheet,180)}else{sh.style.transform='';const sc=$('#scrim');if(sc)sc.style.background=''}
+    setTimeout(()=>sh.classList.remove('back'),220)};
+  sh.addEventListener('touchend',end);sh.addEventListener('touchcancel',end);
+}
+/* el botón «atrás» del móvil cierra la hoja en vez de salir de la app */
+let popSkip=false;
+function pushLayer(){if(!(history.state&&history.state.layer))history.pushState({layer:1},'')}
+function closeLayerNow(){if(P){clearInterval(pTimer);P=null}$('#layer').innerHTML=''}
+const closeSheet=()=>{closeLayerNow();if(history.state&&history.state.layer){popSkip=true;history.back()}};
+addEventListener('popstate',()=>{if(popSkip){popSkip=false;if($('#layer').innerHTML)pushLayer();return}if($('#layer').innerHTML)closeLayerNow()});
 function editSheet(id){
   const day=today(),b=id?day.blocks.find(x=>x.id===id):null;
   const n=Math.ceil(nowMin()/5)*5;
@@ -691,7 +716,7 @@ function openPlayer(kind){
   if(kind==='rutina'){EX.forEach((e,i)=>{for(let s=1;s<=e.sets;s++){steps.push({n:e.n,img:e.img,reps:e.reps,secs:e.secs,set:s,sets:e.sets,tip:e.tip});if(!(i===EX.length-1&&s===e.sets))steps.push({rest:1,secs:s<e.sets?30:40,next:s<e.sets?e.n:EX[i+1].n})}})}
   else steps=RUN.map(([n,s])=>({n,secs:s,run:1}));
   P={kind,steps,i:0,left:steps[0].secs||0,paused:!steps[0].secs,frame:0};
-  $('#layer').innerHTML='<div class="player" role="dialog" aria-modal="true" id="pl"></div>';
+  $('#layer').innerHTML='<div class="player" role="dialog" aria-modal="true" id="pl"></div>';pushLayer();
   drawPlayer();clearInterval(pTimer);pTimer=setInterval(tickPlayer,1000);
 }
 function drawPlayer(){
