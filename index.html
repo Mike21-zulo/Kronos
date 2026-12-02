@@ -202,6 +202,14 @@ main{padding-bottom:72px}
 .welcome h3{color:#fff;margin:0 0 6px!important;font-size:26px!important}
 .welcome p{margin:0;opacity:.92}
 .three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.wx{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px;background:rgba(255,255,255,.14);color:#fff;min-height:32px;padding:4px 12px;border-radius:99px;font-size:13.5px;text-align:left}
+.wx[hidden]{display:none}.wx b{font:700 15px Archivo}.wx .sep{width:1px;height:14px;background:rgba(255,255,255,.35)}
+.wxi{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none;vertical-align:-4px}
+.rain{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:13.5px;background:color-mix(in srgb,#4aa3ff 18%,transparent);border-radius:12px;padding:6px 6px 6px 10px}
+.rain span{flex:1}.rain button{min-height:34px;font-size:13px;font-weight:600;padding:0 12px;flex:none}
+.hours{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
+.hr{flex:0 0 58px;background:var(--card);border-radius:14px;padding:8px 4px;display:flex;flex-direction:column;align-items:center;gap:4px}
+.hr small{font-size:12px;color:var(--mut)}.hr .pp{color:#2b7fd9;font-weight:600}.hr .wxi{width:22px;height:22px}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(150px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:14px;z-index:60;font-size:14px;max-width:calc(100vw - 32px)}
 </style>
 </head>
@@ -209,7 +217,7 @@ main{padding-bottom:72px}
 <div class="hero" id="hero">
   <svg class="topo" id="topo" aria-hidden="true"></svg>
   <div class="wrap">
-    <div class="top"><div><h1 id="hello">Kaixo</h1><div class="sub" id="date"></div></div><button class="iconbtn" id="infoBtn" aria-label="Ajustes"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>
+    <div class="top"><div><h1 id="hello">Kaixo</h1><div class="sub" id="date"></div><button class="wx" id="wx" hidden aria-label="Ver el tiempo"></button></div><button class="iconbtn" id="infoBtn" aria-label="Ajustes"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>
     <div class="week" id="week"></div>
     <div class="now" id="now"></div>
     <div class="route" id="route" aria-hidden="true"></div>
@@ -286,7 +294,7 @@ const cfg=()=>Object.assign({},CFG0,S.cfg||{});
 const BEDm=()=>toMin(cfg().bed);
 /* puesta de sol aproximada en Euskadi (hora local, mitad de cada mes), menos 25 min de margen */
 const SUN=[17.9,18.5,19.3,20.6,21.2,21.6,21.6,21.1,20.3,19.2,17.9,17.5];
-const DARKm=()=>Math.round(SUN[nowD().getMonth()]*60)-25;
+const DARKm=()=>(sunsetMin()??Math.round(SUN[nowD().getMonth()]*60))-25;
 const OUT=a=>a==='bici'||a==='caminar'||a==='correr';
 const KL={estudio:'Estudio',carnet:'Carnet',mover:'Moverse',comida:'Comida',descanso:'Pausa',ocio:'Ocio',tarea:'Tareas',otro:'Otro'};
 const IC={estudio:'<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/>',carnet:'<path d="M5 16l1.5-5h11L19 16"/><rect x="3" y="16" width="18" height="4" rx="1.5"/><circle cx="7.5" cy="20" r="1"/><circle cx="16.5" cy="20" r="1"/>',mover:'<circle cx="6" cy="16" r="3.5"/><circle cx="18" cy="16" r="3.5"/><path d="M6 16l4-7h5l3 7M10 9l2 7"/>',comida:'<path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M16 3c-2 1-3 4-3 7h3v11"/>',descanso:'<path d="M8 5v14M16 5v14"/>',ocio:'<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M10 9l5 3-5 3z"/>',tarea:'<path d="M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/>',otro:'<path d="M20 14A8 8 0 1 1 10 4a6 6 0 0 0 10 10z"/>'};
@@ -433,6 +441,7 @@ function act(id,a,extra){
   else if(a==='skip'){b.st='skip';b.at=n;b.min0=b.min;reflow(day,n)}
   else if(a==='undo'){b.st='todo';delete b.at;delete b.runAt;if(b.min0)b.min=b.min0;reflow(day,n)}
   else if(a==='more'){b.min+=extra||10;reflow(day,n)}
+  else if(a==='indoor'){b.act='rutina';b.t='Rutina en casa';b.d='Hoy llueve: 8 ejercicios con dibujos, unos 20 min.';b.min=20;b.user=1;reflow(day,n)}
   else if(a==='later'){const L=sorted(day).filter(x=>x.st==='todo'&&!x.fix);const i=L.indexOf(b);if(i>=0&&i<L.length-1){const nx=L[i+1];day.blocks.splice(day.blocks.indexOf(b),1);day.blocks.splice(day.blocks.indexOf(nx)+1,0,b)}reflow(day,n)}
   save();render();
 }
@@ -480,11 +489,17 @@ function renderHero(){
     html=`<div class="nowtop"><div class="ring">${ringSvg(0,'var(--lime)')}<div class="rt"><div><b>${c.min}</b><small>min</small></div></div></div><div><div class="lbl">${late>=0?'Toca ahora · '+hm(c.s)+'–'+hm(c.s+c.min):'Siguiente · a las '+hm(c.s)}</div><h2>${esc(c.t)}</h2><div class="det">${esc(c.d)}</div></div></div>${moverExtra(c)}
     <div class="acts"><button class="b-lime" data-a="start" data-id="${c.id}">Empezar</button><button class="b-ghost" data-a="later" data-id="${c.id}">Más tarde</button><button class="b-ghost" data-a="skip" data-id="${c.id}">Saltar</button></div>`;
   }
-  $('#now').innerHTML=html;
+  $('#now').innerHTML=html;renderWx();
   drawRoute(day);
+}
+function rainNote(c,ghost){
+  if(c.k!=='mover'||!OUT(c.act)||c.st==='done'||c.st==='skip')return '';const s0=c.st==='run'?c.runAt:c.s,p=rainProb(s0,s0+c.min);
+  if(p==null||p<60)return '';
+  return `<div class="rain">${wxIcon('rain')}<span>${p}% de lluvia a esa hora. ¿Mejor la rutina en casa?</span><button class="${ghost?'b-ghost':''}" data-a="indoor" data-id="${c.id}">Cambiar</button></div>`;
 }
 function moverExtra(c){
   if(c.k!=='mover')return '';
+  const rn=rainNote(c,1);if(rn)return rn;
   if(c.act==='rutina')return `<div class="thumbs">${EX.map(e=>`<img src="${exImg(e.img)}" alt="${esc(e.n)}">`).join('')}</div><div class="acts" style="margin-top:8px"><button class="b-ghost" data-player="rutina">Abrir la rutina paso a paso</button></div>`;
   if(c.act==='bici')return `<div class="acts" style="margin-top:8px"><button class="b-ghost" data-goto="bici">Ver la ruta en el mapa</button></div>`;
   if(c.act==='caminar')return `<div class="acts" style="margin-top:8px"><button class="b-ghost" data-goto="caminar">Ver rutas para caminar</button></div>`;
@@ -521,7 +536,7 @@ function renderPlan(){
     const s=startOf(b),e=s+b.min,isC=b===c;
     const pill=b.st==='run'?'<span class="pill run">en marcha</span>':b.fix&&b.st==='todo'?'<span class="pill">hora fija</span>':'';
     const over=b.st==='todo'&&e>BEDm();
-    return `<div class="it s-${b.st} ${isC?'cur':''} ${over?'over':''}" data-edit="${b.id}" role="button" tabindex="0"><div class="t">${b.st==='skip'?'—':hm(s)}<small>${b.st==='skip'?(b.auto?'pasó':'saltado'):b.min+' min'}</small></div><div class="node" style="background:${col(b.k)}">${b.st==='done'?'<svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>':icon(b.k)}</div><div class="body"><div class="tt">${esc(b.t)}${pill}</div>${b.d&&(isC||b.st==='todo')?`<div class="d">${esc(b.d)}${over?' · No cabe antes de dormir':''}</div>`:''}${b.k==='mover'&&b.act==='rutina'&&b.st!=='done'?`<div class="thumbs">${EX.slice(0,6).map(x=>`<img src="${exImg(x.img)}" alt="">`).join('')}</div>`:''}</div></div>`;
+    return `<div class="it s-${b.st} ${isC?'cur':''} ${over?'over':''}" data-edit="${b.id}" role="button" tabindex="0"><div class="t">${b.st==='skip'?'—':hm(s)}<small>${b.st==='skip'?(b.auto?'pasó':'saltado'):b.min+' min'}</small></div><div class="node" style="background:${col(b.k)}">${b.st==='done'?'<svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>':icon(b.k)}</div><div class="body"><div class="tt">${esc(b.t)}${pill}</div>${b.d&&(isC||b.st==='todo')?`<div class="d">${esc(b.d)}${over?' · No cabe antes de dormir':''}</div>`:''}${!isC?rainNote(b):''}${b.k==='mover'&&b.act==='rutina'&&b.st!=='done'?`<div class="thumbs">${EX.slice(0,6).map(x=>`<img src="${exImg(x.img)}" alt="">`).join('')}</div>`:''}</div></div>`;
   }).join('');
 }
 function renderCal(){
@@ -709,7 +724,7 @@ function finishPlayer(){
 function closePlayer(){clearInterval(pTimer);P=null;closeSheet()}
 
 /* ---------- secretario (reglas, sin internet) ---------- */
-const CHIPS=['¿Qué tengo hoy?','¿Qué tengo mañana?','Organízame el día','Estoy cansado','Lista de la compra','Examen de … el …','Ayuda'];
+const CHIPS=['¿Qué tengo hoy?','¿Qué tengo mañana?','¿Qué tiempo hará mañana?','Organízame el día','Estoy cansado','Lista de la compra','Examen de … el …','Ayuda'];
 function claudeSheet(){
   sheet(`<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px"><h3 style="margin:0">Tu secretario</h3><button id="cClear" style="min-height:36px;font-size:13px">Borrar chat</button></div>
   <p class="note" style="margin:0 0 6px">Escríbele frases cortas: «examen de Física el 9 de diciembre», «entregar práctica el lunes», «comprar leche y pan», «qué tengo mañana», «salta la siesta». Funciona sin internet.</p>
@@ -848,6 +863,7 @@ function reply(raw){
 · Estudiar Mates a las 18:00 durante 1 hora
 · Salta la siesta / Quita la bici / Mueve la bici a mañana
 · Hecho / Empiezo
+· ¿Va a llover mañana?
 · Estoy cansado`;
   if(/^(hola|kaixo|buenas|egun on|arratsalde on|gabon|hey|ey)\b/.test(q0)&&q0.length<25)return greet();
   if(/^(gracias|eskerrik|vale|ok|genial|perfecto)\b/.test(q0)&&q0.length<25)return 'A ti. Aquí estoy para lo que necesites.';
@@ -954,6 +970,14 @@ function reply(raw){
     return `Apuntado: examen de ${o.name} el ${fmtK(k)} (faltan ${daysTo(k)} días). Desde mañana te meto estudio en el plan. Si sabes los temas, dime «temas de ${o.name}: tema 1, tema 2…».`;
   }
 
+  /* tiempo */
+  if(/\b(tiempo|clima|llover|llueve|lluvia|temperatura|frio|calor|paraguas|nieve|nevar)\b/.test(q0)&&!/\b(tiempo libre|a tiempo|cuanto tiempo|poco tiempo|mucho tiempo|tiempo para)\b/.test(q0)){
+    if(!WX||!WX.cur)return navigator.onLine?'Todavía no tengo el tiempo, dame unos segundos y vuelve a preguntar.':'Sin internet no puedo mirar el tiempo.';
+    const k=takeDate(T)||todayKey(),d=dayWx(k);
+    if(k===todayKey()){const c=WX.cur,[,tx]=wmo(c.weather_code,c.is_day),p=rainProb(nowMin(),BEDm());return `Ahora en ${wxLoc().name}: ${Math.round(c.temperature_2m)}°, ${tx.toLowerCase()}.${d?' Hoy entre '+d.min+' y '+d.max+'°.':''}${p!=null?(p>=50?' Probabilidad de lluvia hasta la noche: '+p+'%, coge paraguas.':' Poca probabilidad de lluvia ('+p+'%).'):''}`}
+    if(!d)return 'Solo tengo la previsión de los próximos 3 días.';
+    return `${cap(whenK(k))}: ${wmo(d.code,1)[1].toLowerCase()}, entre ${d.min} y ${d.max}°, ${d.p??0}% de lluvia.${(d.p??0)>=60&&['bici','caminar','correr'].includes(cfg().sport)?' Si llueve, haz la rutina en casa.':''}`;
+  }
   /* carnet */
   if(/\btests?\b.*\b(hecho|he hecho|carnet)\b|\bcarnet\b.*\btests?\b/.test(q0)){const n=+(q0.match(/\b(\d+)\b/)||[0,1])[1];const k=todayKey();S.carnet[k]=(S.carnet[k]||0)+Math.min(n,20);log('+'+n+' tests del carnet');return `Apuntados ${n} test${n===1?'':'s'}. Hoy llevas ${S.carnet[k]}.`}
 
@@ -1053,6 +1077,57 @@ function importFromHash(){
   return true;
 }
 
+/* ---------- tiempo (Open-Meteo, gratis y sin clave) ---------- */
+const HOME={lat:43.0647,lon:-2.4890,name:'Arrasate'};
+let WX=null;try{WX=JSON.parse(localStorage.getItem('kronos-wx')||'null')}catch(e){}
+const wxLoc=()=>cfg().loc||HOME;
+const WXI={sun:'<circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/>',moon:'<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',part:'<path d="M8 4.5v1.2M3.8 8.5H5M5 5.5l.9.9M12 6.2A4 4 0 0 0 4.6 9.5"/><path d="M7 19h10a4 4 0 0 0 .5-8 6 6 0 0 0-11.3 1.6A3.3 3.3 0 0 0 7 19z"/>',cloud:'<path d="M7 18h10a4.5 4.5 0 0 0 .6-9A6.5 6.5 0 0 0 5.4 11 3.6 3.6 0 0 0 7 18z"/>',fog:'<path d="M4 9h16M3 13h18M5 17h14"/>',rain:'<path d="M7 14h10a4.5 4.5 0 0 0 .6-9A6.5 6.5 0 0 0 5.4 7 3.6 3.6 0 0 0 7 14z"/><path d="M8 17l-1 3M12 17l-1 3M16 17l-1 3"/>',snow:'<path d="M7 14h10a4.5 4.5 0 0 0 .6-9A6.5 6.5 0 0 0 5.4 7 3.6 3.6 0 0 0 7 14z"/><path d="M8 18h.01M12 20h.01M16 18h.01"/>',storm:'<path d="M7 14h10a4.5 4.5 0 0 0 .6-9A6.5 6.5 0 0 0 5.4 7 3.6 3.6 0 0 0 7 14z"/><path d="M12 14l-2 4h4l-2 4"/>'};
+function wmo(c,day){
+  if(c===0)return [day===0?'moon':'sun','Despejado'];if(c<=2)return [day===0?'moon':'part',c===1?'Casi despejado':'Algunas nubes'];if(c===3)return ['cloud','Nublado'];
+  if(c===45||c===48)return ['fog','Niebla'];if(c>=51&&c<=57)return ['rain','Llovizna'];if(c>=61&&c<=67)return ['rain',c>=65?'Lluvia fuerte':'Lluvia'];
+  if(c>=71&&c<=77||c===85||c===86)return ['snow','Nieve'];if(c>=80&&c<=82)return ['rain','Chubascos'];if(c>=95)return ['storm','Tormenta'];return ['cloud','—'];
+}
+const wxIcon=k=>`<svg class="wxi" viewBox="0 0 24 24">${WXI[k]||WXI.cloud}</svg>`;
+async function loadWx(force){
+  const L=wxLoc();
+  if(!force&&WX&&WX.at>Date.now()-30*60e3&&WX.lat===L.lat&&WX.lon===L.lon)return;
+  if(!navigator.onLine)return;
+  try{
+    const u=`https://api.open-meteo.com/v1/forecast?latitude=${L.lat}&longitude=${L.lon}&current=temperature_2m,weather_code,is_day,precipitation&hourly=temperature_2m,precipitation_probability,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunset&timezone=auto&forecast_days=3`;
+    const r=await fetch(u);if(!r.ok)throw 0;const j=await r.json();
+    WX={at:Date.now(),lat:L.lat,lon:L.lon,cur:j.current,hourly:j.hourly,daily:j.daily};
+    try{localStorage.setItem('kronos-wx',JSON.stringify(WX))}catch(e){}
+    renderHero();renderPlan();
+  }catch(e){}
+}
+/* probabilidad de lluvia máxima entre dos minutos del día de hoy */
+function rainProb(m0,m1,dk){
+  if(!WX||!WX.hourly)return null;const h=WX.hourly,k=dk||todayKey();let mx=null;
+  for(let i=0;i<h.time.length;i++){const t=h.time[i];if(t.slice(0,10)!==k)continue;const hh=+t.slice(11,13)*60;if(hh+60>m0&&hh<m1){const p=h.precipitation_probability[i];if(p!=null)mx=Math.max(mx??0,p)}}
+  return mx;
+}
+function sunsetMin(k){if(!WX||!WX.daily)return null;const i=WX.daily.time.indexOf(k||todayKey());if(i<0||!WX.daily.sunset[i])return null;return toMin(WX.daily.sunset[i].slice(11,16))}
+function dayWx(k){if(!WX||!WX.daily)return null;const d=WX.daily,i=d.time.indexOf(k);if(i<0)return null;return {code:d.weather_code[i],max:Math.round(d.temperature_2m_max[i]),min:Math.round(d.temperature_2m_min[i]),p:d.precipitation_probability_max[i]}}
+function renderWx(){
+  const el=$('#wx');if(!el)return;
+  if(!WX||!WX.cur){el.innerHTML='';el.hidden=true;return}
+  el.hidden=false;
+  const c=WX.cur,[ic,tx]=wmo(c.weather_code,c.is_day);const t=new Date();t.setDate(t.getDate()+1);const m=dayWx(key(t));
+  const old=Date.now()-WX.at>3*3600e3;
+  el.innerHTML=`${wxIcon(ic)}<b>${Math.round(c.temperature_2m)}°</b><span>${tx}</span>${m?`<span class="sep"></span><span>Mañana ${wxIcon(wmo(m.code,1)[0])} ${m.min}–${m.max}°${m.p>=30?' · lluvia '+m.p+'%':''}</span>`:''}${old?'<span style="opacity:.7">(sin actualizar)</span>':''}`;
+}
+function wxSheet(){
+  const L=wxLoc();
+  let hrs='';if(WX&&WX.hourly){const h=WX.hourly,now=new Date();const st=key(now)+'T'+pad(now.getHours())+':00';let i=h.time.indexOf(st);if(i<0)i=0;for(let n=0;n<12&&i<h.time.length;n++,i++){const [ic]=wmo(h.weather_code[i],+h.time[i].slice(11,13)>=8&&+h.time[i].slice(11,13)<19?1:0);hrs+=`<div class="hr"><small>${h.time[i].slice(11,16)}</small>${wxIcon(ic)}<b>${Math.round(h.temperature_2m[i])}°</b><small class="pp">${h.precipitation_probability[i]??0}%</small></div>`}}
+  const days=WX&&WX.daily?WX.daily.time.map((k,i)=>{const d=dayWx(k),[ic,tx]=wmo(d.code,1);return `<div class="li">${wxIcon(ic)}<span><b>${i===0?'Hoy':i===1?'Mañana':cap(DIAS[new Date(k+'T00:00:00').getDay()])}</b> · ${tx}</span><span style="flex:none">${d.min}–${d.max}° · ${d.p??0}%</span></div>`}).join(''):'';
+  sheet(`<h3>El tiempo en ${esc(L.name)}</h3>${WX?`<div class="hours">${hrs}</div><div class="card" style="margin-top:12px">${days}</div><p class="note">El % es la probabilidad de lluvia. Datos de Open-Meteo, se actualizan cada 30 min con internet.</p>`:'<p class="note">Sin datos todavía. Hace falta internet la primera vez.</p>'}
+  <div class="row2"><button id="wxLoc">Usar mi ubicación</button>${cfg().loc?'<button id="wxHome">Volver a Arrasate</button>':''}</div><p class="note" id="wxMsg"></p>`,el=>{
+    el.querySelector('#wxLoc').onclick=()=>{const msg=el.querySelector('#wxMsg');if(!navigator.geolocation){msg.textContent='Este navegador no da la ubicación.';return}msg.textContent='Buscando…';
+      navigator.geolocation.getCurrentPosition(p=>{S.cfg=Object.assign(cfg(),{loc:{lat:+p.coords.latitude.toFixed(3),lon:+p.coords.longitude.toFixed(3),name:'tu zona'}});saveNow();closeSheet();loadWx(true).then(wxSheet)},()=>{msg.textContent='No he podido saber tu ubicación (¿permiso denegado?).'},{timeout:15000,maximumAge:36e5})};
+    const hb=el.querySelector('#wxHome');if(hb)hb.onclick=()=>{const c=cfg();delete c.loc;S.cfg=c;saveNow();closeSheet();loadWx(true).then(wxSheet)};
+  });
+}
+
 /* ---------- eventos ---------- */
 function setView(v){view=v;document.querySelectorAll('.tabs [data-v]').forEach(t=>t.setAttribute('aria-current',t.dataset.v===v));document.querySelectorAll('main section').forEach(s=>s.hidden=s.id!=='v-'+v);render();window.scrollTo(0,v==='hoy'?0:$('main').offsetTop-8)}
 document.addEventListener('click',e=>{
@@ -1070,6 +1145,7 @@ document.addEventListener('click',e=>{
   const dt=t.closest('[data-deltodo]');if(dt){e.preventDefault();S[dt.dataset.l||'todos'].splice(+dt.dataset.deltodo,1);save();rerenderTodos();renderTiles();return}
   const xe=t.closest('[data-exedit]');if(xe){examSheet(xe.dataset.exedit===''?null:+xe.dataset.exedit);return}
   if(t.closest('#addExam')){examSheet(null);return}
+  if(t.closest('#wx')){wxSheet();return}
   if(t.closest('#clearShop')){S.shop=S.shop.filter(x=>!x.d);save();rerenderTodos();return}
   const mm=t.closest('[data-mapmode]');if(mm){mapSvg=mm.dataset.mapmode==='svg';renderMove();return}
   if(t.closest('#tileCarnet')){const k=todayKey();S.carnet[k]=(S.carnet[k]||0)+1;save();renderTiles();const n=$('#tileCarnet .l');if(n)n.textContent='¡+1! Hoy llevas '+S.carnet[k];return}
@@ -1107,6 +1183,7 @@ setInterval(()=>{
   else{const day=S.days[todayKey()],c=day&&day.blocks.find(b=>b.st==='run'),el=$('#cd');if(c&&el)el.textContent=fmtLeft(c.runAt+c.min-nowMin())}
 },1000);
 $('#status').textContent='Guardado en este móvil · funciona sin internet';
+loadWx();setInterval(()=>loadWx(),10*60e3);addEventListener('online',()=>loadWx());document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadWx()});
 if(!importFromHash()){if(!S.cfg)setupSheet(true);else if(/abrir=secretario/.test(location.search))claudeSheet()}
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
